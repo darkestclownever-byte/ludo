@@ -1,17 +1,41 @@
-# Dependencies
-node_modules/
+# Built application files
+*.apk
+*.aar
+*.ap_
+*.aab
 
-# Build output
-dist/
-dist-ssr/
-*.local
+# Files for the ART/Dalvik VM
+*.dex
 
-# Logs
-*.log
-npm-debug.log*
+# Java class files
+*.class
 
-# Editor & OS
-.DS_Store
-.vscode/*
-!.vscode/extensions.json
+# Generated files
+bin/
+gen/
+out/
+
+# Gradle files
+.gradle/
+build/
+app/build/
+
+# Local configuration file (sdk path, etc.)
+local.properties
+
+# Android Studio / IntelliJ
+*.iml
 .idea/
+captures/
+.externalNativeBuild/
+.cxx/
+.navigation/
+
+# Keystores (keep secret signing keys out of Git)
+*.jks
+*.keystore
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
