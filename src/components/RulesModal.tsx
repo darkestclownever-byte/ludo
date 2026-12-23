@@ -61,7 +61,7 @@ export function RulesModal({
       >
         {/* Header */}
         <div className="px-5 pt-4 pb-3 border-b border-[var(--surface-border)] flex items-center justify-between gap-2">
-          <h2 className="font-display font-bold text-xl">Royal Ludo Guide</h2>
+          <h2 className="font-display font-bold text-xl">Ludo with friendzzz Guide</h2>
           <button
             type="button"
             onClick={onClose}

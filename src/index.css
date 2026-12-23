@@ -57,6 +57,12 @@
     background: radial-gradient(circle at 50% 38%, var(--table-bg) 0%, var(--table-bg-edge) 100%);
     background-attachment: fixed;
     overflow-x: hidden;
+    padding-top: env(safe-area-inset-top);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
   }
 
   button {

@@ -99,7 +99,7 @@ export function SetupScreen({
             <LudoCrest className="w-11 h-11 sm:w-12 sm:h-12 shadow-lg rounded-2xl" />
             <div>
               <h1 className="font-display font-bold text-2xl sm:text-3xl tracking-tight leading-none">
-                Royal Ludo
+                Ludo with friendzzz
               </h1>
               <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1">
                 Classic 15×15 tabletop strategy — Pass & Play or Smart AI

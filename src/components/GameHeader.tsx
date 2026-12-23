@@ -53,7 +53,7 @@ export function GameHeader({
           <LudoCrest className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 transition-transform group-hover:scale-105" />
           <div className="text-left min-w-0">
             <h1 className="font-display font-bold text-base sm:text-lg leading-none tracking-tight">
-              Royal Ludo
+              Ludo with friendzzz
             </h1>
             <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-[var(--ink-muted)] font-medium">
               <span>{modeLabel}</span>
