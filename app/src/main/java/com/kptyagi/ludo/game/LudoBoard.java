@@ -179,20 +179,20 @@ public final class LudoBoard {
         });
 
         BASE_SLOTS.put(PlayerColor.RED, new Point[]{
-                new Point(2.05f, 2.05f), new Point(3.95f, 2.05f),
-                new Point(2.05f, 3.95f), new Point(3.95f, 3.95f)
+                new Point(2.00f, 3.28f), new Point(4.00f, 3.28f),
+                new Point(2.00f, 4.94f), new Point(4.00f, 4.94f)
         });
         BASE_SLOTS.put(PlayerColor.GREEN, new Point[]{
-                new Point(11.05f, 2.05f), new Point(12.95f, 2.05f),
-                new Point(11.05f, 3.95f), new Point(12.95f, 3.95f)
+                new Point(11.00f, 3.28f), new Point(13.00f, 3.28f),
+                new Point(11.00f, 4.94f), new Point(13.00f, 4.94f)
         });
         BASE_SLOTS.put(PlayerColor.YELLOW, new Point[]{
-                new Point(11.05f, 11.05f), new Point(12.95f, 11.05f),
-                new Point(11.05f, 12.95f), new Point(12.95f, 12.95f)
+                new Point(11.00f, 12.28f), new Point(13.00f, 12.28f),
+                new Point(11.00f, 13.94f), new Point(13.00f, 13.94f)
         });
         BASE_SLOTS.put(PlayerColor.BLUE, new Point[]{
-                new Point(2.05f, 11.05f), new Point(3.95f, 11.05f),
-                new Point(2.05f, 12.95f), new Point(3.95f, 12.95f)
+                new Point(2.00f, 12.28f), new Point(4.00f, 12.28f),
+                new Point(2.00f, 13.94f), new Point(4.00f, 13.94f)
         });
 
         FINISH_SLOTS.put(PlayerColor.RED, new Point[]{

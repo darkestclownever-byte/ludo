@@ -1,10 +1,13 @@
 package com.kptyagi.ludo;
 
 import android.app.AlertDialog;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -20,6 +23,7 @@ import com.kptyagi.ludo.game.GameTypes.ColorPalette;
 import com.kptyagi.ludo.game.GameTypes.GamePhase;
 import com.kptyagi.ludo.game.GameTypes.GameState;
 import com.kptyagi.ludo.game.GameTypes.LogEntry;
+import com.kptyagi.ludo.game.GameTypes.LogKind;
 import com.kptyagi.ludo.game.GameTypes.MoveResult;
 import com.kptyagi.ludo.game.GameTypes.PlayerColor;
 import com.kptyagi.ludo.game.GameTypes.PlayerKind;
@@ -38,41 +42,110 @@ import com.kptyagi.ludo.ui.DialogHelper;
 import com.kptyagi.ludo.ui.DiceView;
 import com.kptyagi.ludo.ui.LudoBoardView;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * Main interactive Ludo game activity hosting the custom Canvas board,
- * tactile die, step-by-step hop animations, AI turn scheduler, SFX, and standings.
+ * Main interactive Ludo game activity hosting the custom Canvas board (with per-house
+ * player names & dice), synced thumb Roll deck, recent rolls strip, scorecard, match stats,
+ * live match feed, step-by-step hop animations, AI turn scheduler, SFX, and standings.
  */
 public class GameActivity extends AppCompatActivity {
 
     public static final String EXTRA_RESUME = "extra_resume";
+    private static final int MAX_RECENT_ROLLS = 8;
+    private static final int MAX_FEED_ROWS = 6;
+    private static final Pattern ROLL_PATTERN = Pattern.compile("rolled ([1-6])");
+
+    private static final class RecentRoll {
+        final PlayerColor color;
+        final int value;
+
+        RecentRoll(PlayerColor color, int value) {
+            this.color = color;
+            this.value = value;
+        }
+    }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable timerRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (gameState != null && gameState.phase != GamePhase.FINISHED) {
+                updateHeaderTimer();
+                handler.postDelayed(this, 1000L);
+            }
+        }
+    };
+
     private StorageManager storage;
     private SoundManager sound;
     private UserPreferences prefs;
     private GameState gameState;
 
+    private final Map<PlayerColor, Integer> lastDiceByColor = new EnumMap<>(PlayerColor.class);
+    private final List<RecentRoll> recentRolls = new ArrayList<>();
+
     private FrameLayout rootLayout;
     private LudoBoardView boardView;
     private DiceView diceView;
     private ConfettiView confettiView;
-    private LinearLayout controlPanel;
+
+    private LinearLayout panelTurnBanner;
+    private LinearLayout panelRecentRolls;
+    private LinearLayout panelControls;
+    private LinearLayout panelMatchStats;
+    private LinearLayout panelFeed;
+
+    private View viewBannerDot;
     private View turnDot;
+    private TextView tvGameTitle;
     private TextView tvTurnMeta;
+    private TextView tvBannerTitle;
+    private TextView tvBannerSubtitle;
+    private TextView tvStreakBadge;
+    private TextView tvTurnChip;
+    private TextView tvRollsLabel;
+    private LinearLayout llRecentRolls;
+    private TextView tvLeaderChip;
+
     private TextView tvActiveName;
     private TextView tvActiveHint;
-    private TextView tvLastLog;
-    private TextView tvToast;
     private Button btnRoll;
     private Button btnStandings;
     private Button btnMute;
+    private TextView tvToast;
 
-    private TextView seatRed;
-    private TextView seatGreen;
-    private TextView seatBlue;
-    private TextView seatYellow;
+    private LinearLayout cardSeatRed;
+    private LinearLayout cardSeatGreen;
+    private LinearLayout cardSeatBlue;
+    private LinearLayout cardSeatYellow;
+    private TextView tvSeatRedTop;
+    private TextView tvSeatRedSub;
+    private TextView tvSeatGreenTop;
+    private TextView tvSeatGreenSub;
+    private TextView tvSeatBlueTop;
+    private TextView tvSeatBlueSub;
+    private TextView tvSeatYellowTop;
+    private TextView tvSeatYellowSub;
+
+    private TextView tvStatTurns;
+    private TextView tvStatTurnsLbl;
+    private TextView tvStatRolls;
+    private TextView tvStatRollsLbl;
+    private TextView tvStatSixes;
+    private TextView tvStatSixesLbl;
+    private TextView tvStatCaptures;
+    private TextView tvStatCapturesLbl;
+
+    private TextView tvFeedHeader;
+    private TextView tvFeedRules;
+    private LinearLayout llFeedEntries;
 
     private boolean rolling = false;
     private boolean animating = false;
@@ -97,6 +170,7 @@ public class GameActivity extends AppCompatActivity {
         if (loaded != null) {
             gameState = loaded;
             lastDisplayedDice = loaded.diceValue != null ? loaded.diceValue : 6;
+            seedHistoryFromLog(loaded);
         } else {
             gameState = LudoEngine.createGame(storage.loadSetupPlayers(), storage.loadSetupRules());
             storage.saveGame(gameState);
@@ -108,8 +182,19 @@ public class GameActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        handler.removeCallbacks(timerRunnable);
+        if (gameState != null && gameState.phase != GamePhase.FINISHED) {
+            updateHeaderTimer();
+            handler.postDelayed(timerRunnable, 1000L);
+        }
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
+        handler.removeCallbacks(timerRunnable);
         if (gameState != null && gameState.phase != GamePhase.FINISHED) {
             storage.saveGame(gameState);
         }
@@ -127,27 +212,69 @@ public class GameActivity extends AppCompatActivity {
         boardView = findViewById(R.id.board_view);
         diceView = findViewById(R.id.dice_view);
         confettiView = findViewById(R.id.confetti_view);
-        controlPanel = findViewById(R.id.panel_controls);
+
+        panelTurnBanner = findViewById(R.id.panel_turn_banner);
+        panelRecentRolls = findViewById(R.id.panel_recent_rolls);
+        panelControls = findViewById(R.id.panel_controls);
+        panelMatchStats = findViewById(R.id.panel_match_stats);
+        panelFeed = findViewById(R.id.panel_feed);
+
+        viewBannerDot = findViewById(R.id.view_banner_dot);
         turnDot = findViewById(R.id.view_turn_dot);
+        tvGameTitle = findViewById(R.id.tv_game_title);
         tvTurnMeta = findViewById(R.id.tv_turn_meta);
+        tvBannerTitle = findViewById(R.id.tv_banner_title);
+        tvBannerSubtitle = findViewById(R.id.tv_banner_subtitle);
+        tvStreakBadge = findViewById(R.id.tv_streak_badge);
+        tvTurnChip = findViewById(R.id.tv_turn_chip);
+        tvRollsLabel = findViewById(R.id.tv_rolls_label);
+        llRecentRolls = findViewById(R.id.ll_recent_rolls);
+        tvLeaderChip = findViewById(R.id.tv_leader_chip);
+
         tvActiveName = findViewById(R.id.tv_active_name);
         tvActiveHint = findViewById(R.id.tv_active_hint);
-        tvLastLog = findViewById(R.id.tv_last_log);
-        tvToast = findViewById(R.id.tv_toast);
         btnRoll = findViewById(R.id.btn_roll);
         btnStandings = findViewById(R.id.btn_standings);
         btnMute = findViewById(R.id.btn_mute);
+        tvToast = findViewById(R.id.tv_toast);
 
-        seatRed = findViewById(R.id.tv_seat_red);
-        seatGreen = findViewById(R.id.tv_seat_green);
-        seatBlue = findViewById(R.id.tv_seat_blue);
-        seatYellow = findViewById(R.id.tv_seat_yellow);
+        cardSeatRed = findViewById(R.id.card_seat_red);
+        cardSeatGreen = findViewById(R.id.card_seat_green);
+        cardSeatBlue = findViewById(R.id.card_seat_blue);
+        cardSeatYellow = findViewById(R.id.card_seat_yellow);
+        tvSeatRedTop = findViewById(R.id.tv_seat_red_top);
+        tvSeatRedSub = findViewById(R.id.tv_seat_red_sub);
+        tvSeatGreenTop = findViewById(R.id.tv_seat_green_top);
+        tvSeatGreenSub = findViewById(R.id.tv_seat_green_sub);
+        tvSeatBlueTop = findViewById(R.id.tv_seat_blue_top);
+        tvSeatBlueSub = findViewById(R.id.tv_seat_blue_sub);
+        tvSeatYellowTop = findViewById(R.id.tv_seat_yellow_top);
+        tvSeatYellowSub = findViewById(R.id.tv_seat_yellow_sub);
+
+        tvStatTurns = findViewById(R.id.tv_stat_turns);
+        tvStatTurnsLbl = findViewById(R.id.tv_stat_turns_lbl);
+        tvStatRolls = findViewById(R.id.tv_stat_rolls);
+        tvStatRollsLbl = findViewById(R.id.tv_stat_rolls_lbl);
+        tvStatSixes = findViewById(R.id.tv_stat_sixes);
+        tvStatSixesLbl = findViewById(R.id.tv_stat_sixes_lbl);
+        tvStatCaptures = findViewById(R.id.tv_stat_captures);
+        tvStatCapturesLbl = findViewById(R.id.tv_stat_captures_lbl);
+
+        tvFeedHeader = findViewById(R.id.tv_feed_header);
+        tvFeedRules = findViewById(R.id.tv_feed_rules);
+        llFeedEntries = findViewById(R.id.ll_feed_entries);
 
         boardView.setOnTokenClickListener(this::performMove);
+        boardView.setOnDiceClickListener(color -> performRoll());
         diceView.setOnClickListener(v -> performRoll());
         btnRoll.setOnClickListener(v -> performRoll());
-
         btnStandings.setOnClickListener(v -> showStandings());
+
+        View.OnClickListener openStandings = v -> showStandings();
+        cardSeatRed.setOnClickListener(openStandings);
+        cardSeatGreen.setOnClickListener(openStandings);
+        cardSeatBlue.setOnClickListener(openStandings);
+        cardSeatYellow.setOnClickListener(openStandings);
 
         btnMute.setOnClickListener(v -> {
             prefs.soundEnabled = !prefs.soundEnabled;
@@ -190,10 +317,41 @@ public class GameActivity extends AppCompatActivity {
         findViewById(R.id.btn_home).setOnClickListener(v -> finish());
     }
 
+    private void seedHistoryFromLog(GameState state) {
+        lastDiceByColor.clear();
+        recentRolls.clear();
+        if (state.log == null) return;
+
+        for (int i = state.log.size() - 1; i >= 0; i--) {
+            LogEntry entry = state.log.get(i);
+            if (entry.color == null) continue;
+            Integer val = null;
+            if (entry.kind == LogKind.TRIPLE_SIX) {
+                val = 6;
+            } else if (entry.kind == LogKind.ROLL || entry.kind == LogKind.SKIP) {
+                Matcher m = ROLL_PATTERN.matcher(entry.text);
+                if (m.find()) {
+                    val = Integer.parseInt(m.group(1));
+                }
+            }
+            if (val != null) {
+                if (!lastDiceByColor.containsKey(entry.color)) {
+                    lastDiceByColor.put(entry.color, val);
+                }
+                if (recentRolls.size() < MAX_RECENT_ROLLS) {
+                    recentRolls.add(new RecentRoll(entry.color, val));
+                }
+            }
+        }
+    }
+
     private void restartMatch() {
         handler.removeCallbacksAndMessages(null);
         confettiView.clear();
         boardView.clearAnimatedSteps();
+        boardView.clearLastMoveHighlight();
+        lastDiceByColor.clear();
+        recentRolls.clear();
         rolling = false;
         animating = false;
         busy = false;
@@ -201,6 +359,7 @@ public class GameActivity extends AppCompatActivity {
         gameState = LudoEngine.createGame(storage.loadSetupPlayers(), storage.loadSetupRules());
         storage.saveGame(gameState);
         renderAll();
+        handler.postDelayed(timerRunnable, 1000L);
         scheduleAIIfNeeded();
     }
 
@@ -211,13 +370,32 @@ public class GameActivity extends AppCompatActivity {
         int ink = emerald ? 0xFFF6F0E1 : 0xFF2B1D12;
         int muted = emerald ? 0xFFBFD0C6 : 0xFF6E5844;
 
-        ((TextView) findViewById(R.id.tv_game_title)).setTextColor(ink);
+        tvGameTitle.setTextColor(ink);
         tvTurnMeta.setTextColor(muted);
+        tvBannerTitle.setTextColor(ink);
+        tvBannerSubtitle.setTextColor(muted);
+        tvRollsLabel.setTextColor(muted);
+        tvLeaderChip.setTextColor(ink);
         tvActiveName.setTextColor(ink);
         tvActiveHint.setTextColor(muted);
-        tvLastLog.setTextColor(muted);
-        tvLastLog.setBackgroundResource(cardRes);
-        controlPanel.setBackgroundResource(cardRes);
+
+        tvStatTurns.setTextColor(ink);
+        tvStatRolls.setTextColor(ink);
+        tvStatSixes.setTextColor(ink);
+        tvStatCaptures.setTextColor(ink);
+        tvStatTurnsLbl.setTextColor(muted);
+        tvStatRollsLbl.setTextColor(muted);
+        tvStatSixesLbl.setTextColor(muted);
+        tvStatCapturesLbl.setTextColor(muted);
+
+        tvFeedHeader.setTextColor(ink);
+        tvFeedRules.setTextColor(muted);
+
+        panelTurnBanner.setBackgroundResource(cardRes);
+        panelRecentRolls.setBackgroundResource(cardRes);
+        panelControls.setBackgroundResource(cardRes);
+        panelMatchStats.setBackgroundResource(cardRes);
+        panelFeed.setBackgroundResource(cardRes);
 
         int[] iconBtns = {R.id.btn_mute, R.id.btn_theme, R.id.btn_guide, R.id.btn_restart, R.id.btn_home};
         for (int id : iconBtns) {
@@ -231,24 +409,29 @@ public class GameActivity extends AppCompatActivity {
         return Math.round(val * getResources().getDisplayMetrics().density);
     }
 
+    private String formatElapsed(long startMs, Long endMs) {
+        long finish = endMs != null ? endMs : System.currentTimeMillis();
+        int totalSec = Math.max(0, (int) ((finish - startMs) / 1000L));
+        int mins = totalSec / 60;
+        int secs = totalSec % 60;
+        return String.format(Locale.US, "%02d:%02d", mins, secs);
+    }
+
+    private void updateHeaderTimer() {
+        if (gameState == null) return;
+        String modeLabel = gameState.rules.mode == BoardMode.QUICK ? "Quick Blitz" : "Classic";
+        if (gameState.rules.enableBlockades) modeLabel += " · Wall";
+        tvTurnMeta.setText(modeLabel + " · " + formatElapsed(gameState.startedAt, gameState.endedAt));
+    }
+
     private void renderAll() {
         if (gameState == null) return;
         PlayerState active = LudoEngine.getActivePlayer(gameState);
         ColorPalette activePal = GameTypes.getPalette(active.color);
         boolean emerald = (prefs.theme == TableTheme.EMERALD);
 
-        String modeLabel = (gameState.rules.mode == BoardMode.QUICK ? "Quick Blitz" : "Classic")
-                + (gameState.rules.enableBlockades ? " · Blockades" : "");
-        tvTurnMeta.setText(modeLabel + " · Turn " + gameState.turnNumber);
-
+        updateHeaderTimer();
         btnMute.setText(prefs.soundEnabled ? "♪" : "✕");
-        btnStandings.setVisibility(gameState.rankings.isEmpty() ? View.GONE : View.VISIBLE);
-
-        // Update 2x2 seat cards
-        updateSeat(seatRed, PlayerColor.RED, active.color, emerald);
-        updateSeat(seatGreen, PlayerColor.GREEN, active.color, emerald);
-        updateSeat(seatBlue, PlayerColor.BLUE, active.color, emerald);
-        updateSeat(seatYellow, PlayerColor.YELLOW, active.color, emerald);
 
         boolean canHumanRoll = active.kind == PlayerKind.HUMAN
                 && gameState.phase == GamePhase.AWAITING_ROLL
@@ -257,48 +440,202 @@ public class GameActivity extends AppCompatActivity {
                 && gameState.phase == GamePhase.AWAITING_MOVE
                 && !rolling && !animating;
 
+        // Board view (with per-house names + per-house dice!)
         boardView.setGameState(gameState, canSelectToken);
+        boardView.setDiceInfo(lastDiceByColor, rolling, canHumanRoll);
 
-        int diceShown = gameState.diceValue != null ? gameState.diceValue : lastDisplayedDice;
+        // Synced big thumb die in bottom control deck
+        int diceShown = gameState.diceValue != null
+                ? gameState.diceValue
+                : (lastDiceByColor.containsKey(active.color) ? lastDiceByColor.get(active.color) : lastDisplayedDice);
         diceView.setDiceState(diceShown, rolling, canHumanRoll, active.color);
+
+        // Turn banner & control deck dot + accents
+        GradientDrawable bannerDotBg = new GradientDrawable();
+        bannerDotBg.setShape(GradientDrawable.OVAL);
+        bannerDotBg.setColor(activePal.primary);
+        viewBannerDot.setBackground(bannerDotBg);
 
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setShape(GradientDrawable.OVAL);
         dotBg.setColor(activePal.primary);
         turnDot.setBackground(dotBg);
 
-        String streak = (gameState.rules.tripleSixForfeit && gameState.consecutiveSixes > 0)
-                ? "  [" + gameState.consecutiveSixes + "×6]"
-                : "";
-        tvActiveName.setText(active.name + streak);
-
+        String actionHint;
         if (gameState.phase == GamePhase.FINISHED) {
-            tvActiveHint.setText("Match complete!");
+            actionHint = "Match finished! Tap Rank for standings";
         } else if (rolling) {
-            tvActiveHint.setText("Rolling dice...");
+            actionHint = "Rolling dice...";
         } else if (active.kind == PlayerKind.AI) {
-            tvActiveHint.setText("Bot is thinking...");
+            actionHint = "Bot (" + active.difficulty.label + ") is playing...";
         } else if (gameState.phase == GamePhase.AWAITING_MOVE) {
-            tvActiveHint.setText("Tap a glowing pawn to move " + gameState.diceValue);
+            actionHint = "Tap a glowing pawn to move " + gameState.diceValue;
         } else {
-            tvActiveHint.setText("Tap dice or ROLL");
+            actionHint = "Tap " + active.name + "'s house dice or ROLL";
         }
 
+        if (gameState.phase == GamePhase.FINISHED && !gameState.rankings.isEmpty()) {
+            PlayerColor winColor = gameState.rankings.get(0);
+            String winName = findPlayerName(winColor);
+            tvBannerTitle.setText("Champion: " + winName + "!");
+        } else {
+            tvBannerTitle.setText(active.name + " · " + active.color.label);
+        }
+        tvBannerSubtitle.setText(actionHint);
+
+        if (gameState.rules.tripleSixForfeit && gameState.consecutiveSixes > 0 && gameState.phase != GamePhase.FINISHED) {
+            GradientDrawable streakBg = new GradientDrawable();
+            streakBg.setColor(0xFFFACC15);
+            streakBg.setCornerRadius(dp(10));
+            tvStreakBadge.setBackground(streakBg);
+            tvStreakBadge.setText("6×" + gameState.consecutiveSixes);
+            tvStreakBadge.setVisibility(View.VISIBLE);
+        } else {
+            tvStreakBadge.setVisibility(View.GONE);
+        }
+
+        GradientDrawable turnChipBg = new GradientDrawable();
+        turnChipBg.setColor(activePal.primary);
+        turnChipBg.setCornerRadius(dp(10));
+        tvTurnChip.setBackground(turnChipBg);
+        tvTurnChip.setTextColor(activePal.badgeText);
+        tvTurnChip.setText("T" + gameState.turnNumber);
+
+        GradientDrawable bannerBg = new GradientDrawable();
+        bannerBg.setColor(emerald ? 0xFF15352A : (gameState.phase != GamePhase.FINISHED ? activePal.soft : 0xFFFFFBF4));
+        bannerBg.setCornerRadius(dp(12));
+        bannerBg.setStroke(dp(gameState.phase != GamePhase.FINISHED ? 2 : 1),
+                gameState.phase != GamePhase.FINISHED ? activePal.primary : (emerald ? 0x40D4AF37 : 0x3378522D));
+        panelTurnBanner.setBackground(bannerBg);
+
+        tvActiveName.setText(active.name + (active.kind == PlayerKind.AI ? " [Bot]" : ""));
+        tvActiveHint.setText(actionHint);
         btnRoll.setVisibility(canHumanRoll ? View.VISIBLE : View.GONE);
+
         GradientDrawable ctrlBg = new GradientDrawable();
         ctrlBg.setColor(emerald ? 0xFF15352A : 0xFFFFFBF4);
-        ctrlBg.setCornerRadius(dp(16));
+        ctrlBg.setCornerRadius(dp(14));
         ctrlBg.setStroke(dp(gameState.phase != GamePhase.FINISHED ? 2 : 1),
                 gameState.phase != GamePhase.FINISHED ? activePal.primary : (emerald ? 0x40D4AF37 : 0x3378522D));
-        controlPanel.setBackground(ctrlBg);
+        panelControls.setBackground(ctrlBg);
 
-        if (!gameState.log.isEmpty()) {
-            LogEntry latest = gameState.log.get(gameState.log.size() - 1);
-            tvLastLog.setText(latest.text);
+        // Recent rolls strip & leader chip
+        renderRecentRolls(emerald);
+        tvLeaderChip.setText(computeLeaderText());
+
+        // 4-player compact scorecard strip
+        updateSeatCard(cardSeatRed, tvSeatRedTop, tvSeatRedSub, PlayerColor.RED, active.color, emerald);
+        updateSeatCard(cardSeatGreen, tvSeatGreenTop, tvSeatGreenSub, PlayerColor.GREEN, active.color, emerald);
+        updateSeatCard(cardSeatBlue, tvSeatBlueTop, tvSeatBlueSub, PlayerColor.BLUE, active.color, emerald);
+        updateSeatCard(cardSeatYellow, tvSeatYellowTop, tvSeatYellowSub, PlayerColor.YELLOW, active.color, emerald);
+
+        // Live match totals
+        int totalRolls = 0;
+        int totalSixes = 0;
+        int totalCaptures = 0;
+        for (PlayerState p : gameState.players) {
+            totalRolls += p.stats.rolls;
+            totalSixes += p.stats.sixesRolled;
+            totalCaptures += p.stats.captures;
+        }
+        tvStatTurns.setText(String.valueOf(gameState.turnNumber));
+        tvStatRolls.setText(String.valueOf(totalRolls));
+        tvStatSixes.setText(String.valueOf(totalSixes));
+        tvStatCaptures.setText(String.valueOf(totalCaptures));
+
+        // Active rules chips & live feed
+        StringBuilder rulesSb = new StringBuilder();
+        rulesSb.append(gameState.rules.tripleSixForfeit ? "Triple-6 ON" : "Triple-6 OFF");
+        rulesSb.append(" · ").append(gameState.rules.enableBlockades ? "Blockades ON" : "No Walls");
+        rulesSb.append(" · Exact Home");
+        tvFeedRules.setText(rulesSb.toString());
+        renderMatchFeed(emerald);
+    }
+
+    private String findPlayerName(PlayerColor color) {
+        for (PlayerState p : gameState.players) {
+            if (p.color == color) return p.name;
+        }
+        return color.label;
+    }
+
+    private String computeLeaderText() {
+        if (!gameState.rankings.isEmpty()) {
+            PlayerColor c = gameState.rankings.get(0);
+            return "#1 " + shortName(findPlayerName(c));
+        }
+        PlayerState best = null;
+        int bestScore = -1;
+        int bestFinished = 0;
+        boolean tied = false;
+
+        for (PlayerState p : gameState.players) {
+            int fin = 0;
+            int progress = 0;
+            for (TokenState t : p.tokens) {
+                if (t.step == LudoBoard.FINISH_STEP) fin += 1;
+                if (t.step >= 0) progress += (t.step + 1);
+            }
+            int score = fin * 1000 + progress;
+            if (score > bestScore) {
+                bestScore = score;
+                best = p;
+                bestFinished = fin;
+                tied = false;
+            } else if (score == bestScore) {
+                tied = true;
+            }
+        }
+        if (best == null || bestScore == 0) return "Lead: —";
+        if (tied) return "Lead: Tie";
+        return "Lead: " + shortName(best.name) + " " + bestFinished + "/" + gameState.tokensPerPlayer;
+    }
+
+    private String shortName(String name) {
+        String clean = name.replace(" (Bot)", "").trim();
+        if (clean.length() > 7) return clean.substring(0, 7);
+        return clean;
+    }
+
+    private void renderRecentRolls(boolean emerald) {
+        llRecentRolls.removeAllViews();
+        if (recentRolls.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("No rolls yet");
+            empty.setTextSize(10.5f);
+            empty.setTextColor(emerald ? 0xFFBFD0C6 : 0xFF6E5844);
+            llRecentRolls.addView(empty);
+            return;
+        }
+        int showCount = Math.min(7, recentRolls.size());
+        for (int i = 0; i < showCount; i++) {
+            RecentRoll rr = recentRolls.get(i);
+            ColorPalette pal = GameTypes.getPalette(rr.color);
+            TextView chip = new TextView(this);
+            chip.setText(String.valueOf(rr.value));
+            chip.setTextSize(10.5f);
+            chip.setTypeface(null, Typeface.BOLD);
+            chip.setGravity(Gravity.CENTER);
+            chip.setTextColor(pal.badgeText);
+
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(pal.primary);
+            bg.setCornerRadius(dp(6));
+            if (i == 0) {
+                bg.setStroke(dp(1), 0xFFFACC15);
+            }
+            chip.setBackground(bg);
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(20), dp(20));
+            lp.rightMargin = dp(4);
+            chip.setLayoutParams(lp);
+            chip.setAlpha(i == 0 ? 1f : Math.max(0.55f, 1f - i * 0.08f));
+            llRecentRolls.addView(chip);
         }
     }
 
-    private void updateSeat(TextView tv, PlayerColor color, PlayerColor activeColor, boolean emerald) {
+    private void updateSeatCard(LinearLayout card, TextView topTv, TextView subTv,
+                                PlayerColor color, PlayerColor activeColor, boolean emerald) {
         PlayerState found = null;
         for (PlayerState p : gameState.players) {
             if (p.color == color) {
@@ -308,34 +645,104 @@ public class GameActivity extends AppCompatActivity {
         }
         ColorPalette pal = GameTypes.getPalette(color);
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(11));
+        bg.setCornerRadius(dp(10));
 
         if (found == null) {
-            tv.setText(color.label + " — Off");
-            tv.setAlpha(0.45f);
-            tv.setTextColor(emerald ? 0xFFBFD0C6 : 0xFF6E5844);
+            card.setAlpha(0.45f);
+            topTv.setText(color.label + " Off");
+            topTv.setTextColor(emerald ? 0xFFBFD0C6 : 0xFF6E5844);
+            subTv.setText("—");
+            subTv.setTextColor(emerald ? 0xFF9EB5A9 : 0xFF8C7A68);
             bg.setColor(emerald ? 0xFF0E251D : 0xFFEBE0CC);
             bg.setStroke(dp(1), 0x33888888);
-            tv.setBackground(bg);
+            card.setBackground(bg);
             return;
         }
 
-        tv.setAlpha(1f);
+        card.setAlpha(1f);
         int finished = 0;
         for (TokenState t : found.tokens) {
             if (t.step == LudoBoard.FINISH_STEP) finished += 1;
         }
-        String suffix = found.rank != null
-                ? ("  #" + found.rank)
-                : ("  " + finished + "/" + found.tokens.size());
-        String botMark = found.kind == PlayerKind.AI ? " [Bot]" : "";
-        tv.setText("● " + found.name + botMark + suffix);
-        tv.setTextColor(emerald ? 0xFFF6F0E1 : 0xFF2B1D12);
+        String rightMark = found.rank != null
+                ? ("#" + found.rank)
+                : (finished + "/" + found.tokens.size());
+        topTv.setText("● " + shortName(found.name) + " " + rightMark);
+        topTv.setTextColor(emerald ? 0xFFF6F0E1 : 0xFF2B1D12);
+
+        subTv.setText("6s:" + found.stats.sixesRolled + " C:" + found.stats.captures + " L:" + found.stats.timesCaptured);
+        subTv.setTextColor(emerald ? 0xFFBFD0C6 : 0xFF6E5844);
 
         boolean isActive = (color == activeColor && gameState.phase != GamePhase.FINISHED);
         bg.setColor(emerald ? (isActive ? 0xFF1D4637 : 0xFF15352A) : (isActive ? pal.soft : 0xFFFFFBF4));
         bg.setStroke(dp(isActive ? 2 : 1), isActive ? pal.primary : (emerald ? 0x40D4AF37 : 0x3378522D));
-        tv.setBackground(bg);
+        card.setBackground(bg);
+    }
+
+    private void renderMatchFeed(boolean emerald) {
+        llFeedEntries.removeAllViews();
+        int ink = emerald ? 0xFFF6F0E1 : 0xFF2B1D12;
+        int muted = emerald ? 0xFFBFD0C6 : 0xFF6E5844;
+
+        if (gameState.log == null || gameState.log.isEmpty()) {
+            TextView tv = new TextView(this);
+            tv.setText("Match ready! Tap your house dice or ROLL to start.");
+            tv.setTextSize(11f);
+            tv.setTextColor(muted);
+            llFeedEntries.addView(tv);
+            return;
+        }
+
+        int shown = 0;
+        for (int i = gameState.log.size() - 1; i >= 0 && shown < MAX_FEED_ROWS; i--, shown++) {
+            LogEntry entry = gameState.log.get(i);
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = dp(3);
+            row.setLayoutParams(rlp);
+
+            View dot = new View(this);
+            GradientDrawable dbg = new GradientDrawable();
+            dbg.setShape(GradientDrawable.OVAL);
+            dbg.setColor(entry.color != null ? GameTypes.getPalette(entry.color).primary : 0xFFD4AF37);
+            dot.setBackground(dbg);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(7), dp(7));
+            dlp.rightMargin = dp(6);
+            dot.setLayoutParams(dlp);
+            row.addView(dot);
+
+            TextView turnTag = new TextView(this);
+            turnTag.setText("T" + entry.turn);
+            turnTag.setTextSize(9.5f);
+            turnTag.setTypeface(null, Typeface.BOLD);
+            turnTag.setTextColor(muted);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(dp(26), LinearLayout.LayoutParams.WRAP_CONTENT);
+            turnTag.setLayoutParams(tlp);
+            row.addView(turnTag);
+
+            TextView msg = new TextView(this);
+            msg.setText(entry.text);
+            msg.setTextSize(10.8f);
+            msg.setMaxLines(2);
+            msg.setEllipsize(TextUtils.TruncateAt.END);
+            if (shown == 0) {
+                msg.setTypeface(null, Typeface.BOLD);
+                msg.setTextColor(entry.kind == LogKind.CAPTURE ? 0xFFDC2626
+                        : (entry.kind == LogKind.FINISH || entry.kind == LogKind.WIN) ? (emerald ? 0xFFFACC15 : 0xFFB45309)
+                        : ink);
+            } else {
+                msg.setTextColor(muted);
+            }
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            msg.setLayoutParams(mlp);
+            row.addView(msg);
+
+            llFeedEntries.addView(row);
+        }
     }
 
     private void showToast(String text, int bgColor, long durationMs) {
@@ -372,9 +779,18 @@ public class GameActivity extends AppCompatActivity {
                 busy = false;
                 return;
             }
-            String rollerName = LudoEngine.getActivePlayer(gameState).name;
+            PlayerState roller = LudoEngine.getActivePlayer(gameState);
+            PlayerColor rollerColor = roller.color;
+            String rollerName = roller.name;
+
             RollResult res = LudoEngine.applyRoll(gameState, rolled);
             lastDisplayedDice = res.dice;
+            lastDiceByColor.put(rollerColor, res.dice);
+            recentRolls.add(0, new RecentRoll(rollerColor, res.dice));
+            if (recentRolls.size() > MAX_RECENT_ROLLS) {
+                recentRolls.remove(recentRolls.size() - 1);
+            }
+
             rolling = false;
             sound.playDiceSettle(res.dice);
 
@@ -475,6 +891,8 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void finishMoveAnimation(String moverName, MoveResult res, float speed) {
+        boardView.setLastMoveHighlight(res.color, res.toStep);
+
         if (!res.capturedTokens.isEmpty()) {
             sound.playCapture();
             boardView.triggerCaptureBurst(res.color, res.toStep);
@@ -502,6 +920,7 @@ public class GameActivity extends AppCompatActivity {
             busy = false;
 
             if (res.gameOver) {
+                handler.removeCallbacks(timerRunnable);
                 storage.clearSavedGame();
                 storage.recordFinishedGame(gameState);
                 sound.playVictory();

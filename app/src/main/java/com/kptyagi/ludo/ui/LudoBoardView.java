@@ -10,10 +10,15 @@ import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.text.TextPaint;
+import android.text.TextUtils;
 import android.util.AttributeSet;
+import android.util.DisplayMetrics;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewParent;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -23,6 +28,7 @@ import com.kptyagi.ludo.game.GameTypes.ColorPalette;
 import com.kptyagi.ludo.game.GameTypes.GamePhase;
 import com.kptyagi.ludo.game.GameTypes.GameState;
 import com.kptyagi.ludo.game.GameTypes.PlayerColor;
+import com.kptyagi.ludo.game.GameTypes.PlayerKind;
 import com.kptyagi.ludo.game.GameTypes.PlayerState;
 import com.kptyagi.ludo.game.GameTypes.TokenState;
 import com.kptyagi.ludo.game.LudoBoard;
@@ -41,13 +47,20 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Custom Canvas view drawing the classic 15x15 Royal Wood Ludo board,
- * glossy 3D crown pawns, pulsing legal move rings, blockade walls, and capture bursts.
+ * Custom Canvas view drawing the classic 15x15 Royal Wood Ludo board with:
+ * - Each player's name plate directly on their house board
+ * - Each player's own tactile tumbling die directly below their name
+ * - Per-house live status chip and home progress pips
+ * - Glossy 3D crown pawns, pulsing legal rings, blockade walls, last-move highlight, and capture bursts
  */
 public class LudoBoardView extends View {
 
     public interface OnTokenClickListener {
         void onTokenClicked(String tokenId);
+    }
+
+    public interface OnDiceClickListener {
+        void onDiceClicked(PlayerColor color);
     }
 
     private static final class BurstEffect {
@@ -90,7 +103,9 @@ public class LudoBoardView extends View {
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dashPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final RectF tempRect = new RectF();
+    private final RectF dieRect = new RectF();
     private final Path tempPath = new Path();
 
     private final Map<Integer, PlayerColor> startColorMap = new HashMap<>();
@@ -100,6 +115,9 @@ public class LudoBoardView extends View {
     private final Map<String, Integer> animatedSteps = new HashMap<>();
     private final List<BurstEffect> bursts = new ArrayList<>();
     private final List<RenderedToken> hitTargets = new ArrayList<>();
+    private final Map<PlayerColor, RectF> houseDiceHitRects = new EnumMap<>(PlayerColor.class);
+    private final Map<PlayerColor, Integer> lastDiceByColor = new EnumMap<>(PlayerColor.class);
+    private final Map<PlayerColor, PlayerState> playerByColor = new EnumMap<>(PlayerColor.class);
 
     private final Map<PlayerColor, LinearGradient> yardGradients = new EnumMap<>(PlayerColor.class);
     private float cachedBoardSize = -1f;
@@ -109,11 +127,21 @@ public class LudoBoardView extends View {
     @Nullable
     private GameState gameState;
     private boolean canSelectToken = false;
+    private boolean canRollOnBoard = false;
+    private boolean rolling = false;
+    private long rollStartMs = 0L;
+    private int shownRollingFace = 6;
+    private long lastFaceSwitchMs = 0L;
     @Nullable
     private String hoppingTokenId = null;
     private float hopLiftFraction = 0f;
     @Nullable
+    private PlayerColor lastMoveColor = null;
+    private int lastMoveStep = -1;
+    @Nullable
     private OnTokenClickListener listener;
+    @Nullable
+    private OnDiceClickListener diceListener;
 
     private float boardLeft = 0f;
     private float boardTop = 0f;
@@ -138,11 +166,13 @@ public class LudoBoardView extends View {
     private void init() {
         strokePaint.setStyle(Paint.Style.STROKE);
         dashPaint.setStyle(Paint.Style.STROKE);
-        dashPaint.setPathEffect(new DashPathEffect(new float[]{12f, 8f}, 0f));
+        dashPaint.setPathEffect(new DashPathEffect(new float[]{10f, 7f}, 0f));
+        textPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
 
         for (PlayerColor c : PlayerColor.ORDER) {
             startColorMap.put(LudoBoard.START_TRACK_INDEX.get(c), c);
             gateColorMap.put(LudoBoard.GATE_TRACK_INDEX.get(c), c);
+            houseDiceHitRects.put(c, new RectF());
         }
         for (int idx : LudoBoard.STAR_TRACK_INDICES) {
             starSet.add(idx);
@@ -153,9 +183,46 @@ public class LudoBoardView extends View {
         this.listener = listener;
     }
 
+    public void setOnDiceClickListener(@Nullable OnDiceClickListener diceListener) {
+        this.diceListener = diceListener;
+    }
+
     public void setGameState(@Nullable GameState state, boolean canSelectToken) {
         this.gameState = state;
         this.canSelectToken = canSelectToken;
+        playerByColor.clear();
+        if (state != null) {
+            for (PlayerState p : state.players) {
+                playerByColor.put(p.color, p);
+            }
+        }
+        invalidate();
+    }
+
+    public void setDiceInfo(Map<PlayerColor, Integer> perColorDice, boolean rolling, boolean canRollOnBoard) {
+        this.lastDiceByColor.clear();
+        if (perColorDice != null) {
+            this.lastDiceByColor.putAll(perColorDice);
+        }
+        if (rolling && !this.rolling) {
+            rollStartMs = SystemClock.uptimeMillis();
+            lastFaceSwitchMs = rollStartMs;
+            shownRollingFace = 1 + (int) (rollStartMs % 6);
+        }
+        this.rolling = rolling;
+        this.canRollOnBoard = canRollOnBoard;
+        invalidate();
+    }
+
+    public void setLastMoveHighlight(@Nullable PlayerColor color, int step) {
+        this.lastMoveColor = color;
+        this.lastMoveStep = step;
+        invalidate();
+    }
+
+    public void clearLastMoveHighlight() {
+        this.lastMoveColor = null;
+        this.lastMoveStep = -1;
         invalidate();
     }
 
@@ -188,9 +255,15 @@ public class LudoBoardView extends View {
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int w = MeasureSpec.getSize(widthMeasureSpec);
         int h = MeasureSpec.getSize(heightMeasureSpec);
-        int size = (h > 0 && MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED)
-                ? Math.min(w, h)
-                : w;
+        int size;
+        if (h > 0 && MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            size = Math.min(w, h);
+        } else {
+            // Inside vertical ScrollView: keep full width in portrait, stay sensible in landscape.
+            DisplayMetrics dm = getResources().getDisplayMetrics();
+            int maxLandscape = Math.round(dm.heightPixels * 0.68f);
+            size = Math.min(w, Math.max(240, maxLandscape));
+        }
         setMeasuredDimension(size, size);
     }
 
@@ -225,17 +298,17 @@ public class LudoBoardView extends View {
         int minSide = Math.min(w, h);
         if (minSide <= 0) return;
 
-        float outerPad = minSide * 0.015f;
+        float outerPad = minSide * 0.012f;
         float frameLeft = (w - minSide) * 0.5f + outerPad;
         float frameTop = (h - minSide) * 0.5f + outerPad;
         float frameSize = minSide - outerPad * 2f;
-        float frameThick = Math.max(8f, frameSize * 0.028f);
+        float frameThick = Math.max(7f, frameSize * 0.024f);
 
         // Soft drop shadow behind wooden frame
         fillPaint.setShader(null);
         fillPaint.setColor(0x45200E04);
-        tempRect.set(frameLeft, frameTop + frameSize * 0.012f, frameLeft + frameSize, frameTop + frameSize + frameSize * 0.015f);
-        canvas.drawRoundRect(tempRect, frameSize * 0.055f, frameSize * 0.055f, fillPaint);
+        tempRect.set(frameLeft, frameTop + frameSize * 0.011f, frameLeft + frameSize, frameTop + frameSize + frameSize * 0.014f);
+        canvas.drawRoundRect(tempRect, frameSize * 0.048f, frameSize * 0.048f, fillPaint);
 
         // Carved walnut outer frame
         fillPaint.setShader(new LinearGradient(
@@ -244,7 +317,7 @@ public class LudoBoardView extends View {
                 new float[]{0f, 0.5f, 1f},
                 Shader.TileMode.CLAMP));
         tempRect.set(frameLeft, frameTop, frameLeft + frameSize, frameTop + frameSize);
-        float frameCorner = frameSize * 0.052f;
+        float frameCorner = frameSize * 0.046f;
         canvas.drawRoundRect(tempRect, frameCorner, frameCorner, fillPaint);
         fillPaint.setShader(null);
 
@@ -254,7 +327,7 @@ public class LudoBoardView extends View {
 
         // Corner brass rivets
         float rivetInset = frameThick * 0.5f;
-        float rivetR = Math.max(2.5f, frameThick * 0.16f);
+        float rivetR = Math.max(2.2f, frameThick * 0.16f);
         fillPaint.setColor(0xFFFCD34D);
         canvas.drawCircle(frameLeft + rivetInset + 2f, frameTop + rivetInset + 2f, rivetR, fillPaint);
         canvas.drawCircle(frameLeft + frameSize - rivetInset - 2f, frameTop + rivetInset + 2f, rivetR, fillPaint);
@@ -268,14 +341,14 @@ public class LudoBoardView extends View {
         cellSize = boardSize / 15f;
 
         strokePaint.setColor(0xFFDAB248);
-        strokePaint.setStrokeWidth(Math.max(2f, frameSize * 0.005f));
+        strokePaint.setStrokeWidth(Math.max(1.8f, frameSize * 0.0048f));
         tempRect.set(boardLeft - 2f, boardTop - 2f, boardLeft + boardSize + 2f, boardTop + boardSize + 2f);
-        canvas.drawRoundRect(tempRect, cellSize * 0.25f, cellSize * 0.25f, strokePaint);
+        canvas.drawRoundRect(tempRect, cellSize * 0.24f, cellSize * 0.24f, strokePaint);
 
         canvas.save();
         tempPath.reset();
         tempRect.set(boardLeft, boardTop, boardLeft + boardSize, boardTop + boardSize);
-        tempPath.addRoundRect(tempRect, cellSize * 0.22f, cellSize * 0.22f, Path.Direction.CW);
+        tempPath.addRoundRect(tempRect, cellSize * 0.20f, cellSize * 0.20f, Path.Direction.CW);
         canvas.clipPath(tempPath);
 
         // Parchment base
@@ -285,26 +358,37 @@ public class LudoBoardView extends View {
         canvas.drawRect(boardLeft, boardTop, boardLeft + boardSize, boardTop + boardSize, fillPaint);
         fillPaint.setShader(null);
 
+        long now = SystemClock.uptimeMillis();
+        float pulse = (float) (0.5 + 0.5 * Math.sin(now * 0.0062));
+        boolean needsNextFrame = false;
+
+        if (rolling && now - lastFaceSwitchMs > 75L) {
+            shownRollingFace = ((shownRollingFace + 2) % 6) + 1;
+            lastFaceSwitchMs = now;
+        }
+
         ensureYardGradients();
-        drawCornerYards(canvas);
+        if (drawCornerYards(canvas, now, pulse)) {
+            needsNextFrame = true;
+        }
         drawOuterTrack(canvas);
         drawHomeLanes(canvas);
+        drawLastMoveHighlight(canvas);
         drawCenterTriangles(canvas);
-
-        long now = SystemClock.uptimeMillis();
-        boolean needsNextFrame = false;
 
         if (gameState != null) {
             drawBlockadeHighlights(canvas);
-            needsNextFrame = drawBursts(canvas, now);
-            if (drawTokens(canvas, now)) {
+            if (drawBursts(canvas, now)) {
+                needsNextFrame = true;
+            }
+            if (drawTokens(canvas, now, pulse)) {
                 needsNextFrame = true;
             }
         }
 
         // Subtle perimeter stroke
         strokePaint.setColor(0x667A5630);
-        strokePaint.setStrokeWidth(Math.max(2f, cellSize * 0.06f));
+        strokePaint.setStrokeWidth(Math.max(2f, cellSize * 0.055f));
         canvas.drawRect(boardLeft, boardTop, boardLeft + boardSize, boardTop + boardSize, strokePaint);
         canvas.restore();
 
@@ -313,66 +397,387 @@ public class LudoBoardView extends View {
         }
     }
 
-    private void drawCornerYards(Canvas canvas) {
+    private boolean drawCornerYards(Canvas canvas, long now, float pulse) {
+        boolean animate = false;
         PlayerColor activeColor = null;
         if (gameState != null && gameState.phase != GamePhase.FINISHED) {
             activeColor = gameState.players.get(gameState.activePlayerIndex).color;
         }
+        int tokensPerPlayer = gameState != null ? gameState.tokensPerPlayer : 4;
 
         for (PlayerColor c : PlayerColor.ORDER) {
             GridCoord origin = LudoBoard.YARD_ORIGIN.get(c);
             ColorPalette p = GameTypes.getPalette(c);
+            PlayerState player = playerByColor.get(c);
+            boolean isActive = (player != null && c == activeColor && gameState != null && gameState.phase != GamePhase.FINISHED);
+
             float x = boardLeft + origin.col * cellSize;
             float y = boardTop + origin.row * cellSize;
             float sz = cellSize * 6f;
 
+            // 1. Colored quadrant background
             fillPaint.setShader(yardGradients.get(c));
             canvas.drawRect(x, y, x + sz, y + sz, fillPaint);
             fillPaint.setShader(null);
 
-            if (c == activeColor) {
-                strokePaint.setColor(0xD8FFF6C9);
-                strokePaint.setStrokeWidth(cellSize * 0.14f);
-                float pad = cellSize * 0.14f;
-                tempRect.set(x + pad, y + pad, x + sz - pad, y + sz - pad);
-                canvas.drawRoundRect(tempRect, cellSize * 0.34f, cellSize * 0.34f, strokePaint);
+            if (player == null) {
+                fillPaint.setColor(0x55201A15);
+                canvas.drawRect(x, y, x + sz, y + sz, fillPaint);
             }
 
-            // Inner cream card
-            float cardPad = cellSize * 0.76f;
-            tempRect.set(x + cardPad, y + cardPad, x + sz - cardPad, y + sz - cardPad);
-            fillPaint.setColor(0xFFFFFBF2);
-            canvas.drawRoundRect(tempRect, cellSize * 0.62f, cellSize * 0.62f, fillPaint);
+            if (isActive) {
+                int glowAlpha = Math.round(165 + pulse * 85);
+                strokePaint.setColor(Color.argb(glowAlpha, 255, 246, 185));
+                strokePaint.setStrokeWidth(cellSize * 0.14f);
+                float pad = cellSize * 0.09f;
+                tempRect.set(x + pad, y + pad, x + sz - pad, y + sz - pad);
+                canvas.drawRoundRect(tempRect, cellSize * 0.28f, cellSize * 0.28f, strokePaint);
+                if (canRollOnBoard || rolling) animate = true;
+            }
 
-            strokePaint.setColor((p.deep & 0x00FFFFFF) | 0x38000000);
-            strokePaint.setStrokeWidth(cellSize * 0.08f);
-            canvas.drawRoundRect(tempRect, cellSize * 0.62f, cellSize * 0.62f, strokePaint);
+            // 2. Nameplate directly on the top header of the house board
+            drawHouseNameplate(canvas, x, y, c, p, player, isActive, pulse);
 
-            // Subtle dashed trim inside card
-            float trimPad = cellSize * 0.98f;
-            tempRect.set(x + trimPad, y + trimPad, x + sz - trimPad, y + sz - trimPad);
-            dashPaint.setColor((p.primary & 0x00FFFFFF) | 0x33000000);
-            dashPaint.setStrokeWidth(cellSize * 0.035f);
-            canvas.drawRoundRect(tempRect, cellSize * 0.48f, cellSize * 0.48f, dashPaint);
+            // 3. Inner cream card containing the player's own die row + 4 pawn pads
+            float cardLeft = x + cellSize * 0.34f;
+            float cardTop = y + cellSize * 0.94f;
+            float cardRight = x + cellSize * 5.66f;
+            float cardBottom = y + cellSize * 5.68f;
+            tempRect.set(cardLeft, cardTop, cardRight, cardBottom);
+            fillPaint.setColor(player != null ? 0xFFFFFBF2 : 0xFFE8E1D4);
+            canvas.drawRoundRect(tempRect, cellSize * 0.42f, cellSize * 0.42f, fillPaint);
 
-            // 4 circular resting pads
+            strokePaint.setColor(player != null
+                    ? ((p.deep & 0x00FFFFFF) | 0x3D000000)
+                    : 0x33666666);
+            strokePaint.setStrokeWidth(Math.max(1.5f, cellSize * 0.06f));
+            canvas.drawRoundRect(tempRect, cellSize * 0.42f, cellSize * 0.42f, strokePaint);
+
+            // Update hit rect for this house's dice row
+            RectF hit = houseDiceHitRects.get(c);
+            hit.set(x + cellSize * 0.42f, y + cellSize * 0.94f, x + cellSize * 5.58f, y + cellSize * 2.38f);
+
+            // 4. Player's OWN dice right below their name (+ left status pill, right progress dots)
+            drawHouseDiceRow(canvas, x, y, c, p, player, isActive, tokensPerPlayer, now, pulse);
+
+            // Subtle divider line separating Name+Dice header from the 4 resting pawns
+            strokePaint.setColor(player != null
+                    ? ((p.primary & 0x00FFFFFF) | 0x30000000)
+                    : 0x22666666);
+            strokePaint.setStrokeWidth(Math.max(1f, cellSize * 0.032f));
+            canvas.drawLine(x + cellSize * 0.58f, y + cellSize * 2.40f,
+                    x + cellSize * 5.42f, y + cellSize * 2.40f, strokePaint);
+
+            // 5. Four circular resting pads below the divider
             Point[] pads = LudoBoard.BASE_SLOTS.get(c);
-            for (Point pt : pads) {
+            for (int slot = 0; slot < pads.length; slot++) {
+                Point pt = pads[slot];
                 float cx = boardLeft + pt.x * cellSize;
                 float cy = boardTop + pt.y * cellSize;
-                fillPaint.setColor(p.soft);
-                canvas.drawCircle(cx, cy, cellSize * 0.56f, fillPaint);
-                strokePaint.setColor(p.primary);
-                strokePaint.setStrokeWidth(cellSize * 0.06f);
-                canvas.drawCircle(cx, cy, cellSize * 0.56f, strokePaint);
+                boolean slotUsed = (player != null && slot < tokensPerPlayer);
+                int padAlpha = slotUsed ? 255 : 75;
 
-                fillPaint.setColor(0xFFFFFDF8);
-                canvas.drawCircle(cx, cy, cellSize * 0.39f, fillPaint);
-                strokePaint.setColor(p.softBorder);
-                strokePaint.setStrokeWidth(cellSize * 0.035f);
-                canvas.drawCircle(cx, cy, cellSize * 0.39f, strokePaint);
+                fillPaint.setColor((p.soft & 0x00FFFFFF) | (padAlpha << 24));
+                canvas.drawCircle(cx, cy, cellSize * 0.48f, fillPaint);
+                strokePaint.setColor((p.primary & 0x00FFFFFF) | (padAlpha << 24));
+                strokePaint.setStrokeWidth(Math.max(1.2f, cellSize * 0.055f));
+                canvas.drawCircle(cx, cy, cellSize * 0.48f, strokePaint);
+
+                fillPaint.setColor((0x00FFFDF8) | (padAlpha << 24));
+                canvas.drawCircle(cx, cy, cellSize * 0.34f, fillPaint);
+                strokePaint.setColor((p.softBorder & 0x00FFFFFF) | (padAlpha << 24));
+                strokePaint.setStrokeWidth(Math.max(1f, cellSize * 0.03f));
+                canvas.drawCircle(cx, cy, cellSize * 0.34f, strokePaint);
             }
         }
+        return animate;
+    }
+
+    private void drawHouseNameplate(Canvas canvas, float hx, float hy, PlayerColor color,
+                                    ColorPalette pal, @Nullable PlayerState player,
+                                    boolean isActive, float pulse) {
+        float left = hx + cellSize * 0.34f;
+        float top = hy + cellSize * 0.14f;
+        float right = hx + cellSize * 5.66f;
+        float bottom = hy + cellSize * 0.86f;
+        float centerY = (top + bottom) * 0.5f;
+        float corner = cellSize * 0.24f;
+
+        tempRect.set(left, top, right, bottom);
+        int bgColor;
+        if (player == null) {
+            bgColor = 0xAA3A312A;
+        } else if (isActive) {
+            bgColor = pal.deep;
+        } else {
+            bgColor = (pal.deep & 0x00FFFFFF) | 0xDE000000;
+        }
+        fillPaint.setColor(bgColor);
+        canvas.drawRoundRect(tempRect, corner, corner, fillPaint);
+
+        if (isActive) {
+            strokePaint.setColor(Color.argb(Math.round(195 + pulse * 60), 250, 204, 21));
+            strokePaint.setStrokeWidth(Math.max(2f, cellSize * 0.068f));
+        } else {
+            strokePaint.setColor(player != null ? 0x66FFF8DC : 0x33FFFFFF);
+            strokePaint.setStrokeWidth(Math.max(1f, cellSize * 0.035f));
+        }
+        canvas.drawRoundRect(tempRect, corner, corner, strokePaint);
+
+        float textLeftPad = cellSize * 0.26f;
+        float textRightPad = cellSize * 0.24f;
+
+        // Left active status dot
+        if (isActive) {
+            float dotCx = left + cellSize * 0.32f;
+            fillPaint.setColor(0xFFFACC15);
+            canvas.drawCircle(dotCx, centerY, cellSize * (0.11f + pulse * 0.025f), fillPaint);
+            textLeftPad = cellSize * 0.56f;
+        } else if (player != null && player.rank != null && player.rank == 1) {
+            float dotCx = left + cellSize * 0.32f;
+            fillPaint.setColor(0xFFFACC15);
+            canvas.drawCircle(dotCx, centerY, cellSize * 0.11f, fillPaint);
+            textLeftPad = cellSize * 0.54f;
+        }
+
+        // Optional right badge (#rank or BOT)
+        String rightBadge = null;
+        int rightBadgeBg = 0xFFFACC15;
+        int rightBadgeInk = 0xFF3B2500;
+        if (player != null && player.rank != null) {
+            rightBadge = "#" + player.rank;
+            rightBadgeBg = player.rank == 1 ? 0xFFFACC15 : 0xFFFFF8DC;
+            rightBadgeInk = 0xFF3B2500;
+        } else if (player != null && player.kind == PlayerKind.AI) {
+            rightBadge = "BOT";
+            rightBadgeBg = 0x44FFFFFF;
+            rightBadgeInk = 0xFFFFFBEB;
+        }
+
+        if (rightBadge != null) {
+            textPaint.setTextSize(cellSize * 0.26f);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            float bw = textPaint.measureText(rightBadge) + cellSize * 0.32f;
+            float bh = cellSize * 0.42f;
+            float bRight = right - cellSize * 0.15f;
+            float bLeft = bRight - bw;
+            tempRect.set(bLeft, centerY - bh * 0.5f, bRight, centerY + bh * 0.5f);
+            fillPaint.setColor(rightBadgeBg);
+            canvas.drawRoundRect(tempRect, cellSize * 0.14f, cellSize * 0.14f, fillPaint);
+
+            textPaint.setColor(rightBadgeInk);
+            Paint.FontMetrics fm = textPaint.getFontMetrics();
+            canvas.drawText(rightBadge, tempRect.centerX(), centerY - (fm.ascent + fm.descent) * 0.5f, textPaint);
+            textRightPad = bw + cellSize * 0.30f;
+        }
+
+        // Player name centered in remaining nameplate space
+        String rawName = (player != null) ? player.name : (color.label + " (Off)");
+        float availWidth = Math.max(cellSize * 1.2f, (right - textRightPad) - (left + textLeftPad));
+        float targetSize = cellSize * 0.39f;
+        textPaint.setTextSize(targetSize);
+        if (textPaint.measureText(rawName) > availWidth) {
+            targetSize = cellSize * 0.32f;
+            textPaint.setTextSize(targetSize);
+        }
+        String fitted = TextUtils.ellipsize(rawName, textPaint, availWidth, TextUtils.TruncateAt.END).toString();
+        textPaint.setTextAlign(Paint.Align.LEFT);
+        textPaint.setColor(player != null ? 0xFFFFFBEB : 0xCCDED5C8);
+        Paint.FontMetrics fm = textPaint.getFontMetrics();
+        canvas.drawText(fitted, left + textLeftPad, centerY - (fm.ascent + fm.descent) * 0.5f, textPaint);
+    }
+
+    private void drawHouseDiceRow(Canvas canvas, float hx, float hy, PlayerColor color,
+                                  ColorPalette pal, @Nullable PlayerState player,
+                                  boolean isActive, int tokensPerPlayer, long now, float pulse) {
+        float dieCx = hx + cellSize * 3.00f;
+        float dieCy = hy + cellSize * 1.65f;
+        float dieSize = cellSize * 1.22f;
+
+        if (player == null) {
+            // Empty placeholder die for disabled seat in 2P/3P mode
+            dieRect.set(dieCx - dieSize * 0.44f, dieCy - dieSize * 0.44f, dieCx + dieSize * 0.44f, dieCy + dieSize * 0.44f);
+            strokePaint.setColor(0x44888888);
+            strokePaint.setStrokeWidth(Math.max(1.2f, cellSize * 0.035f));
+            canvas.drawRoundRect(dieRect, dieSize * 0.22f, dieSize * 0.22f, strokePaint);
+            textPaint.setTextSize(cellSize * 0.30f);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            textPaint.setColor(0x777A6E62);
+            Paint.FontMetrics fm = textPaint.getFontMetrics();
+            canvas.drawText("OFF", dieCx, dieCy - (fm.ascent + fm.descent) * 0.5f, textPaint);
+            return;
+        }
+
+        // Left status chip
+        float chipLeft = hx + cellSize * 0.52f;
+        float chipRight = hx + cellSize * 2.18f;
+        float chipTop = dieCy - cellSize * 0.29f;
+        float chipBottom = dieCy + cellSize * 0.29f;
+        Integer lastVal = lastDiceByColor.get(color);
+
+        String statusLabel;
+        int chipBg;
+        int chipInk;
+        if (player.rank != null) {
+            statusLabel = "#" + player.rank + (player.rank == 1 ? " WIN" : "");
+            chipBg = 0xFFFACC15;
+            chipInk = 0xFF3B2500;
+        } else if (isActive && rolling) {
+            statusLabel = "ROLL";
+            chipBg = pal.primary;
+            chipInk = 0xFFFFFBEB;
+        } else if (isActive && canRollOnBoard) {
+            statusLabel = "TAP";
+            chipBg = 0xFFFACC15;
+            chipInk = 0xFF3B2500;
+        } else if (isActive && gameState != null && gameState.phase == GamePhase.AWAITING_MOVE) {
+            statusLabel = "MOVE";
+            chipBg = pal.primary;
+            chipInk = 0xFFFFFBEB;
+        } else if (isActive) {
+            statusLabel = "TURN";
+            chipBg = pal.primary;
+            chipInk = 0xFFFFFBEB;
+        } else if (lastVal != null) {
+            statusLabel = "LAST " + lastVal;
+            chipBg = pal.soft;
+            chipInk = pal.deep;
+        } else {
+            statusLabel = player.kind == PlayerKind.AI ? "WAIT" : "READY";
+            chipBg = pal.soft;
+            chipInk = pal.deep;
+        }
+
+        tempRect.set(chipLeft, chipTop, chipRight, chipBottom);
+        fillPaint.setColor(chipBg);
+        canvas.drawRoundRect(tempRect, cellSize * 0.18f, cellSize * 0.18f, fillPaint);
+        strokePaint.setColor(isActive && canRollOnBoard ? pal.deep : pal.softBorder);
+        strokePaint.setStrokeWidth(Math.max(1f, cellSize * 0.036f));
+        canvas.drawRoundRect(tempRect, cellSize * 0.18f, cellSize * 0.18f, strokePaint);
+
+        textPaint.setTextSize(cellSize * 0.27f);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setColor(chipInk);
+        Paint.FontMetrics sfm = textPaint.getFontMetrics();
+        canvas.drawText(statusLabel, tempRect.centerX(), dieCy - (sfm.ascent + sfm.descent) * 0.5f, textPaint);
+
+        // Center tactile player die directly under the player's name
+        boolean isRollingHere = isActive && rolling;
+        boolean isReadyHere = isActive && canRollOnBoard && !rolling;
+        int face = isRollingHere
+                ? shownRollingFace
+                : (lastVal != null ? lastVal : (isActive && gameState != null && gameState.diceValue != null ? gameState.diceValue : 6));
+        float dieAlpha = isActive ? 1f : (lastVal != null ? 0.88f : 0.56f);
+
+        drawMiniDie(canvas, dieCx, dieCy, dieSize, face, pal.primary,
+                isRollingHere, isReadyHere, lastVal != null || isActive, now, pulse, dieAlpha);
+
+        // Right home progress pips + count
+        int finished = 0;
+        for (TokenState t : player.tokens) {
+            if (t.step == LudoBoard.FINISH_STEP) finished += 1;
+        }
+        float progCx = hx + cellSize * 4.64f;
+        float pipSpacing = cellSize * 0.36f;
+        float pipStart = progCx - ((tokensPerPlayer - 1) * pipSpacing) * 0.5f;
+        float pipCy = dieCy - cellSize * 0.15f;
+        float pipR = cellSize * 0.125f;
+
+        for (int i = 0; i < tokensPerPlayer; i++) {
+            float px = pipStart + i * pipSpacing;
+            boolean done = i < finished;
+            fillPaint.setColor(done ? pal.primary : 0xFFEBE2D1);
+            canvas.drawCircle(px, pipCy, pipR, fillPaint);
+            strokePaint.setColor(done ? 0xFFFACC15 : pal.softBorder);
+            strokePaint.setStrokeWidth(Math.max(1f, cellSize * 0.032f));
+            canvas.drawCircle(px, pipCy, pipR, strokePaint);
+        }
+
+        String progText = (finished == tokensPerPlayer) ? "HOME!" : (finished + "/" + tokensPerPlayer);
+        textPaint.setTextSize(cellSize * 0.25f);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setColor(pal.deep);
+        Paint.FontMetrics pfm = textPaint.getFontMetrics();
+        canvas.drawText(progText, progCx, dieCy + cellSize * 0.27f - (pfm.ascent + pfm.descent) * 0.5f, textPaint);
+    }
+
+    private void drawMiniDie(Canvas canvas, float cx, float cy, float size, int face, int accentColor,
+                             boolean isRolling, boolean isReady, boolean hasValue,
+                             long now, float pulse, float alpha) {
+        int a = Math.max(0, Math.min(255, Math.round(alpha * 255f)));
+        float angle = 0f;
+        float scale = 1f;
+
+        if (isRolling) {
+            float elapsed = now - rollStartMs;
+            angle = (float) Math.sin(elapsed * 0.028) * 16f + (elapsed * 0.52f) % 360f;
+            scale = 1.0f + 0.14f * (float) Math.abs(Math.sin(elapsed * 0.017));
+        } else if (isReady) {
+            scale = 1.0f + 0.055f * pulse;
+            float ringRad = size * (0.58f + pulse * 0.09f);
+            int ringAlpha = Math.round(135 + pulse * 115);
+            strokePaint.setColor(Color.argb(ringAlpha, 250, 204, 21));
+            strokePaint.setStrokeWidth(Math.max(2f, size * 0.08f));
+            dieRect.set(cx - ringRad, cy - ringRad, cx + ringRad, cy + ringRad);
+            canvas.drawRoundRect(dieRect, size * 0.27f, size * 0.27f, strokePaint);
+        }
+
+        canvas.save();
+        canvas.translate(cx, cy);
+        canvas.scale(scale, scale);
+        canvas.rotate(angle);
+
+        // Soft drop shadow
+        fillPaint.setShader(null);
+        fillPaint.setColor(Color.argb(Math.round(62 * alpha), 20, 10, 4));
+        dieRect.set(-size * 0.49f, -size * 0.42f, size * 0.49f, size * 0.54f);
+        canvas.drawRoundRect(dieRect, size * 0.22f, size * 0.22f, fillPaint);
+
+        // Ivory resin body
+        dieRect.set(-size * 0.5f, -size * 0.5f, size * 0.5f, size * 0.5f);
+        fillPaint.setShader(new LinearGradient(
+                -size * 0.5f, -size * 0.5f, size * 0.5f, size * 0.5f,
+                new int[]{0xFFFFFDF8, 0xFFF5EBD4, 0xFFE4D3B0},
+                new float[]{0f, 0.6f, 1f},
+                Shader.TileMode.CLAMP));
+        fillPaint.setAlpha(a);
+        canvas.drawRoundRect(dieRect, size * 0.22f, size * 0.22f, fillPaint);
+        fillPaint.setShader(null);
+        fillPaint.setAlpha(255);
+
+        strokePaint.setColor(isReady ? accentColor : (hasValue ? ((accentColor & 0x00FFFFFF) | (a << 24)) : 0x88C9B28A));
+        strokePaint.setStrokeWidth(Math.max(1.5f, size * (isReady ? 0.08f : 0.055f)));
+        canvas.drawRoundRect(dieRect, size * 0.22f, size * 0.22f, strokePaint);
+
+        drawDiePips(canvas, Math.max(1, Math.min(6, face)), size, a);
+        canvas.restore();
+    }
+
+    private void drawDiePips(Canvas canvas, int face, float size, int alpha) {
+        float off = size * 0.255f;
+        float r = (face == 1) ? size * 0.13f : size * 0.10f;
+        int[][] coords;
+        switch (face) {
+            case 1: coords = new int[][]{{0, 0}}; break;
+            case 2: coords = new int[][]{{-1, -1}, {1, 1}}; break;
+            case 3: coords = new int[][]{{-1, -1}, {0, 0}, {1, 1}}; break;
+            case 4: coords = new int[][]{{-1, -1}, {1, -1}, {-1, 1}, {1, 1}}; break;
+            case 5: coords = new int[][]{{-1, -1}, {1, -1}, {0, 0}, {-1, 1}, {1, 1}}; break;
+            default: coords = new int[][]{{-1, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {1, 1}}; break;
+        }
+        int hiBase = (face == 1) ? 0x00F05454 : (face == 6 ? 0x00EAB308 : 0x004A3525);
+        int loBase = (face == 1) ? 0x009B1C1C : (face == 6 ? 0x008A5600 : 0x001C120A);
+        int hi = hiBase | (alpha << 24);
+        int lo = loBase | (alpha << 24);
+        for (int[] c : coords) {
+            float px = c[0] * off;
+            float py = c[1] * off;
+            fillPaint.setShader(new RadialGradient(
+                    px - r * 0.3f, py - r * 0.3f, r * 1.4f,
+                    hi, lo, Shader.TileMode.CLAMP));
+            canvas.drawCircle(px, py, r, fillPaint);
+        }
+        fillPaint.setShader(null);
     }
 
     private void drawOuterTrack(Canvas canvas) {
@@ -433,6 +838,22 @@ public class LudoBoardView extends View {
                 canvas.drawCircle(x + cellSize * 0.5f, y + cellSize * 0.5f, cellSize * 0.07f, fillPaint);
             }
         }
+    }
+
+    private void drawLastMoveHighlight(Canvas canvas) {
+        if (lastMoveColor == null || lastMoveStep < 0 || lastMoveStep >= LudoBoard.FINISH_STEP) return;
+        Point pt = LudoBoard.getTokenBoardPoint(lastMoveColor, lastMoveStep, 0);
+        ColorPalette pal = GameTypes.getPalette(lastMoveColor);
+        float pad = cellSize * 0.06f;
+        float cx = boardLeft + pt.x * cellSize;
+        float cy = boardTop + pt.y * cellSize;
+        tempRect.set(cx - cellSize * 0.5f + pad, cy - cellSize * 0.5f + pad,
+                cx + cellSize * 0.5f - pad, cy + cellSize * 0.5f - pad);
+        fillPaint.setColor((pal.primary & 0x00FFFFFF) | 0x26000000);
+        canvas.drawRoundRect(tempRect, cellSize * 0.12f, cellSize * 0.12f, fillPaint);
+        strokePaint.setColor(0xEEFACC15);
+        strokePaint.setStrokeWidth(Math.max(2f, cellSize * 0.07f));
+        canvas.drawRoundRect(tempRect, cellSize * 0.12f, cellSize * 0.12f, strokePaint);
     }
 
     private void drawCenterTriangles(Canvas canvas) {
@@ -570,7 +991,7 @@ public class LudoBoardView extends View {
         return alive;
     }
 
-    private boolean drawTokens(Canvas canvas, long now) {
+    private boolean drawTokens(Canvas canvas, long now, float pulse) {
         Set<String> legalSet = new HashSet<>();
         if (canSelectToken) {
             legalSet.addAll(gameState.legalTokenIds);
@@ -617,16 +1038,16 @@ public class LudoBoardView extends View {
                 boolean isBlockade = tIdx != null
                         && gameState.rules.enableBlockades
                         && blockadeCounts.getOrDefault(token.color.id + ":" + tIdx, 0) >= 2;
+                float finalScale = (eff == LudoBoard.BASE_STEP) ? (layout.scale * 0.84f) : layout.scale;
                 int z = isHopping ? 100 : isLegal ? 60 + idxInGroup : (int) (pt.y * 2f) + idxInGroup;
                 hitTargets.add(new RenderedToken(token, pt.x + layout.dx, pt.y + layout.dy,
-                        layout.scale, isLegal, isHopping, isBlockade, z));
+                        finalScale, isLegal, isHopping, isBlockade, z));
             }
         }
 
         Collections.sort(hitTargets, Comparator.comparingInt(a -> a.zOrder));
 
         boolean anyPulse = false;
-        float pulse = (float) (0.5 + 0.5 * Math.sin(now * 0.0065));
         PlayerColor activeColor = gameState.players.get(gameState.activePlayerIndex).color;
 
         for (RenderedToken rt : hitTargets) {
@@ -638,7 +1059,7 @@ public class LudoBoardView extends View {
                 sc *= 1.18f;
                 cy -= cellSize * 0.34f * hopLiftFraction;
             } else if (rt.isLegal) {
-                cy -= cellSize * 0.07f * pulse;
+                cy -= cellSize * 0.065f * pulse;
             }
             float dimAlpha = (canSelectToken && !rt.isLegal && rt.token.color == activeColor) ? 0.62f : 1f;
             drawPawn(canvas, cx, cy, cellSize * sc, rt.token.color, rt.isLegal, rt.isBlockade, pulse, dimAlpha);
@@ -740,32 +1161,66 @@ public class LudoBoardView extends View {
         canvas.drawCircle(cx, headCy, headR, strokePaint);
     }
 
+    private boolean isTouchOnActiveDice(float tx, float ty) {
+        if (!canRollOnBoard || rolling || gameState == null || gameState.phase != GamePhase.AWAITING_ROLL) {
+            return false;
+        }
+        PlayerColor activeColor = gameState.players.get(gameState.activePlayerIndex).color;
+        RectF hit = houseDiceHitRects.get(activeColor);
+        return hit != null && hit.contains(tx, ty);
+    }
+
+    @Nullable
+    private String findLegalTokenAt(float tx, float ty) {
+        if (!canSelectToken || gameState == null) return null;
+        String bestId = null;
+        float bestDist = cellSize * 0.85f;
+        for (RenderedToken rt : hitTargets) {
+            if (!rt.isLegal) continue;
+            float px = boardLeft + rt.boardX * cellSize;
+            float py = boardTop + (rt.boardY - 0.25f) * cellSize;
+            float dist = (float) Math.hypot(tx - px, ty - py);
+            if (dist < bestDist) {
+                bestDist = dist;
+                bestId = rt.token.id;
+            }
+        }
+        return bestId;
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (event.getAction() == MotionEvent.ACTION_UP && canSelectToken && listener != null && gameState != null) {
-            float tx = event.getX();
-            float ty = event.getY();
-            String bestId = null;
-            float bestDist = cellSize * 0.85f; // generous finger tap radius
+        if (gameState == null) return super.onTouchEvent(event);
+        float tx = event.getX();
+        float ty = event.getY();
 
-            for (RenderedToken rt : hitTargets) {
-                if (!rt.isLegal) continue;
-                float px = boardLeft + rt.boardX * cellSize;
-                float py = boardTop + (rt.boardY - 0.25f) * cellSize;
-                float dist = (float) Math.hypot(tx - px, ty - py);
-                if (dist < bestDist) {
-                    bestDist = dist;
-                    bestId = rt.token.id;
+        if (event.getAction() == MotionEvent.ACTION_DOWN) {
+            boolean interactive = isTouchOnActiveDice(tx, ty) || findLegalTokenAt(tx, ty) != null;
+            if (interactive) {
+                ViewParent parent = getParent();
+                if (parent != null) {
+                    parent.requestDisallowInterceptTouchEvent(true);
                 }
             }
+            return true;
+        }
 
-            if (bestId != null) {
+        if (event.getAction() == MotionEvent.ACTION_UP) {
+            if (isTouchOnActiveDice(tx, ty) && diceListener != null) {
+                PlayerColor activeColor = gameState.players.get(gameState.activePlayerIndex).color;
+                performClick();
+                diceListener.onDiceClicked(activeColor);
+                return true;
+            }
+            String bestId = findLegalTokenAt(tx, ty);
+            if (bestId != null && listener != null) {
                 performClick();
                 listener.onTokenClicked(bestId);
                 return true;
             }
         }
-        return event.getAction() == MotionEvent.ACTION_DOWN || super.onTouchEvent(event);
+
+        return super.onTouchEvent(event);
     }
 
     @Override
