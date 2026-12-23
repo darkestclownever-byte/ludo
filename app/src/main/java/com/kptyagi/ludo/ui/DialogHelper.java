@@ -66,19 +66,19 @@ public final class DialogHelper {
 
         // Settings section
         addHeading(ctx, body, "Settings");
-        addSwitch(ctx, body, "Sound Effects", prefs.soundEnabled, checked -> {
+        addSwitch(ctx, body, "Sound Effects", prefs.soundEnabled, (btn, checked) -> {
             prefs.soundEnabled = checked;
             cb.onPrefsChanged(prefs);
         });
-        addSwitch(ctx, body, "Auto-Move Single Choice", prefs.autoMoveSingle, checked -> {
+        addSwitch(ctx, body, "Auto-Move Single Choice", prefs.autoMoveSingle, (btn, checked) -> {
             prefs.autoMoveSingle = checked;
             cb.onPrefsChanged(prefs);
         });
-        addSwitch(ctx, body, "Fast Animations", prefs.fastAnimations, checked -> {
+        addSwitch(ctx, body, "Fast Animations", prefs.fastAnimations, (btn, checked) -> {
             prefs.fastAnimations = checked;
             cb.onPrefsChanged(prefs);
         });
-        addSwitch(ctx, body, "Royal Emerald Table Theme", prefs.theme == TableTheme.EMERALD, checked -> {
+        addSwitch(ctx, body, "Royal Emerald Table Theme", prefs.theme == TableTheme.EMERALD, (btn, checked) -> {
             prefs.theme = checked ? TableTheme.EMERALD : TableTheme.DAYLIGHT;
             cb.onPrefsChanged(prefs);
         });
