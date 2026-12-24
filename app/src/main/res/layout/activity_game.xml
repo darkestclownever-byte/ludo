@@ -261,12 +261,19 @@
                 </LinearLayout>
 
                 <!-- 3. Full-Width Square Ludo Board (with per-house Name + Dice) -->
-                <com.kptyagi.ludo.ui.LudoBoardView
-                    android:id="@+id/board_view"
+                <!-- Board frame: voice mic/speaker controls are overlaid next to each house's dice -->
+                <FrameLayout
+                    android:id="@+id/board_frame"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="5dp" />
+                    android:layout_marginTop="5dp">
+
+                    <com.kptyagi.ludo.ui.LudoBoardView
+                        android:id="@+id/board_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+                </FrameLayout>
 
                 <!-- 4. Active Turn Control & Synced Thumb Dice Deck -->
                 <LinearLayout

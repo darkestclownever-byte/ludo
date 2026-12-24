@@ -16,4 +16,51 @@
     <string name="continue_playing">Continue</string>
     <string name="setup">Setup</string>
     <string name="close">Close</string>
+
+    <!-- Login & Auth -->
+    <string name="sign_in_title">Sign in to play</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="or_divider">or</string>
+    <string name="email_hint">Email</string>
+    <string name="password_hint">Password</string>
+    <string name="enter_ludo">Enter Ludo</string>
+    <string name="create_account">Create account</string>
+    <string name="have_account">Already have an account? Sign in</string>
+    <string name="need_account">New here? Create an account</string>
+    <string name="continue_guest">Continue as Guest</string>
+    <string name="sign_out">Sign out</string>
+    <string name="auth_error_empty">Enter your email and password.</string>
+    <string name="auth_error_short">Password must be at least 6 characters.</string>
+    <string name="auth_error_invalid">Invalid email or password.</string>
+    <string name="auth_error_exists">An account with this email already exists.</string>
+    <string name="auth_error_email">Enter a valid email address.</string>
+    <string name="google_not_configured">Add your Google OAuth client id in res/values/google.xml to enable Google sign-in.</string>
+    <string name="welcome_user">Welcome, %1$s</string>
+
+    <!-- Online battles -->
+    <string name="online_battle">Online Battle</string>
+    <string name="online_battle_desc">Play live against real opponents</string>
+    <string name="mode_1v1">1 vs 1</string>
+    <string name="mode_2v2">2 vs 2</string>
+    <string name="mode_4p">4-Player Royale</string>
+    <string name="mode_quick">Quick Match</string>
+    <string name="find_match">Find Match</string>
+    <string name="searching">Searching for opponents…</string>
+    <string name="cancel">Cancel</string>
+    <string name="create_room">Create Private Room</string>
+    <string name="join_room">Join Room</string>
+    <string name="room_code">Room code</string>
+    <string name="your_rating">Rating %1$d</string>
+    <string name="match_found">Match found! Launching…</string>
+    <string name="online_lobby_welcome">Online Battle</string>
+
+    <!-- Voice chat -->
+    <string name="voice_chat">Voice Chat</string>
+    <string name="mic_on">Mic On</string>
+    <string name="mic_off">Mic Off</string>
+    <string name="speaker_on">Hearing</string>
+    <string name="speaker_off">Muted</string>
+    <string name="mic_permission_rationale">Microphone access is needed so you can talk to other players during the match.</string>
+    <string name="mic_permission_denied">Microphone permission denied. Voice chat is unavailable.</string>
+    <string name="voice_you">You</string>
 </resources>

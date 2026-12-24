@@ -183,6 +183,15 @@ public class LudoBoardView extends View {
         this.listener = listener;
     }
 
+    /**
+     * Returns a copy of the on-board dice hit rectangle for a house (view pixel coords),
+     * or an empty rect before the first draw. Used to anchor overlay controls such as voice chat.
+     */
+    public RectF getHouseDiceRect(PlayerColor color) {
+        RectF r = houseDiceHitRects.get(color);
+        return r == null ? new RectF() : new RectF(r);
+    }
+
     public void setOnDiceClickListener(@Nullable OnDiceClickListener diceListener) {
         this.diceListener = diceListener;
     }

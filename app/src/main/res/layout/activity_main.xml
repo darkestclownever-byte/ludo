@@ -77,6 +77,20 @@
                 android:textSize="16sp" />
         </LinearLayout>
 
+        <!-- Online battle entry point -->
+        <Button
+            android:id="@+id/btn_online_battle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_gold_button"
+            android:minHeight="56dp"
+            android:text="@string/online_battle"
+            android:textAllCaps="false"
+            android:textColor="@color/ink_lux"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
         <!-- Resume saved game banner -->
         <LinearLayout
             android:id="@+id/banner_resume"

@@ -31,4 +31,19 @@
     <color name="ludo_yellow_dark">#B47900</color>
     <color name="ludo_blue">#1E5CC7</color>
     <color name="ludo_blue_dark">#164291</color>
+
+    <!-- Luxury gold + glass palette -->
+    <color name="gold_1">#FCE7A6</color>
+    <color name="gold_2">#E5A50A</color>
+    <color name="gold_3">#B47900</color>
+    <color name="gold_border_lux">#D4AF37</color>
+    <color name="gold_glow">#FACC15</color>
+    <color name="ink_lux">#241405</color>
+    <color name="muted_lux">#8A703A</color>
+    <color name="glass_dark">#15211B</color>
+    <color name="glass_dark2">#0C130F</color>
+    <color name="glass_stroke">#C9A24B</color>
+    <color name="emerald_lux1">#1F5B45</color>
+    <color name="emerald_lux2">#06120D</color>
+    <color name="danger">#DC2626</color>
 </resources>
