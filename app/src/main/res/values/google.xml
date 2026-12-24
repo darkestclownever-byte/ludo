@@ -5,5 +5,5 @@
         Replace the placeholder with your real id, e.g. 1234-abc.apps.googleusercontent.com
         Until then, the Google button shows a "not configured" message and email/guest login still work.
     -->
-    <string name="default_web_client_id" translatable="false">REPLACE_WITH_YOUR_WEB_CLIENT_ID</string>
+    <string name="default_web_client_id" translatable="false">50338741477-sule1rqp0gejtnn9d9tol0tarblrgoun.apps.googleusercontent.com</string>
 </resources>
