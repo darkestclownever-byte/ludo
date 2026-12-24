@@ -9,28 +9,27 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:paddingHorizontal="10dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="10dp">
+        android:paddingTop="6dp">
 
-        <!-- Top Toolbar -->
+        <!-- Fixed Top Toolbar -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingBottom="6dp">
+            android:paddingHorizontal="8dp"
+            android:paddingBottom="5dp">
 
             <ImageView
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:contentDescription="@string/app_name"
                 android:src="@mipmap/ic_launcher" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -43,269 +42,605 @@
                     android:maxLines="1"
                     android:text="@string/app_name"
                     android:textColor="@color/ink_daylight"
-                    android:textSize="15sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tv_turn_meta"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Classic · Turn 1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Classic · 00:00"
                     android:textColor="@color/ink_muted_daylight"
-                    android:textSize="11sp" />
+                    android:textSize="10.5sp" />
             </LinearLayout>
 
             <Button
                 android:id="@+id/btn_standings"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="4dp"
+                android:layout_height="30dp"
+                android:layout_marginEnd="3dp"
                 android:background="@drawable/bg_gold_button"
                 android:minWidth="0dp"
-                android:paddingHorizontal="8dp"
+                android:paddingHorizontal="6dp"
                 android:text="Rank"
                 android:textAllCaps="false"
                 android:textColor="#3B2500"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
 
             <Button
                 android:id="@+id/btn_mute"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:layout_marginEnd="4dp"
+                android:layout_width="29dp"
+                android:layout_height="30dp"
+                android:layout_marginEnd="2dp"
                 android:background="@drawable/bg_card_daylight"
                 android:minWidth="0dp"
                 android:padding="0dp"
                 android:text="♪"
                 android:textColor="@color/ink_daylight"
-                android:textSize="15sp" />
+                android:textSize="13sp" />
 
             <Button
                 android:id="@+id/btn_theme"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:layout_marginEnd="4dp"
+                android:layout_width="29dp"
+                android:layout_height="30dp"
+                android:layout_marginEnd="2dp"
                 android:background="@drawable/bg_card_daylight"
                 android:minWidth="0dp"
                 android:padding="0dp"
                 android:text="◐"
                 android:textColor="@color/ink_daylight"
-                android:textSize="15sp" />
+                android:textSize="13sp" />
 
             <Button
                 android:id="@+id/btn_guide"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:layout_marginEnd="4dp"
+                android:layout_width="29dp"
+                android:layout_height="30dp"
+                android:layout_marginEnd="2dp"
                 android:background="@drawable/bg_card_daylight"
                 android:minWidth="0dp"
                 android:padding="0dp"
                 android:text="?"
                 android:textColor="@color/ink_daylight"
-                android:textSize="15sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <Button
                 android:id="@+id/btn_restart"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:layout_marginEnd="4dp"
+                android:layout_width="29dp"
+                android:layout_height="30dp"
+                android:layout_marginEnd="2dp"
                 android:background="@drawable/bg_card_daylight"
                 android:minWidth="0dp"
                 android:padding="0dp"
                 android:text="↻"
                 android:textColor="@color/ink_daylight"
-                android:textSize="16sp" />
+                android:textSize="14sp" />
 
             <Button
                 android:id="@+id/btn_home"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="29dp"
+                android:layout_height="30dp"
                 android:background="@drawable/bg_card_daylight"
                 android:minWidth="0dp"
                 android:padding="0dp"
                 android:text="⌂"
                 android:textColor="@color/ink_daylight"
-                android:textSize="15sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- 2x2 Compact Player Strip -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingBottom="6dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingBottom="4dp">
-
-                <TextView
-                    android:id="@+id/tv_seat_red"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_card_daylight"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="7dp"
-                    android:textColor="@color/ink_daylight"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_seat_green"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="3dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_card_daylight"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="7dp"
-                    android:textColor="@color/ink_daylight"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tv_seat_blue"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_card_daylight"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="7dp"
-                    android:textColor="@color/ink_daylight"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_seat_yellow"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="3dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_card_daylight"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="7dp"
-                    android:textColor="@color/ink_daylight"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Center Square Ludo Board -->
-        <FrameLayout
+        <!-- Scrollable Game Deck filling 100% of remaining viewport height -->
+        <ScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1">
-
-            <com.kptyagi.ludo.ui.LudoBoardView
-                android:id="@+id/board_view"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_gravity="center" />
-        </FrameLayout>
-
-        <!-- Active Turn & Dice Control Bar -->
-        <LinearLayout
-            android:id="@+id/panel_controls"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_card_daylight"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="8dp">
-
-            <View
-                android:id="@+id/view_turn_dot"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:layout_marginEnd="10dp" />
+            android:layout_weight="1"
+            android:fillViewport="true"
+            android:overScrollMode="ifContentScrolls"
+            android:scrollbars="none">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingHorizontal="6dp"
+                android:paddingBottom="8dp">
 
-                <TextView
-                    android:id="@+id/tv_active_name"
-                    android:layout_width="wrap_content"
+                <!-- 1. Active Turn Status Ribbon -->
+                <LinearLayout
+                    android:id="@+id/panel_turn_banner"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Aarav"
-                    android:textColor="@color/ink_daylight"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:background="@drawable/bg_card_daylight"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="7dp">
 
-                <TextView
-                    android:id="@+id/tv_active_hint"
-                    android:layout_width="wrap_content"
+                    <View
+                        android:id="@+id/view_banner_dot"
+                        android:layout_width="12dp"
+                        android:layout_height="12dp"
+                        android:layout_marginEnd="8dp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tv_banner_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Aarav's Turn"
+                            android:textColor="@color/ink_daylight"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_banner_subtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Tap your dice on the board or ROLL"
+                            android:textColor="@color/ink_muted_daylight"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_streak_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="5dp"
+                        android:paddingHorizontal="7dp"
+                        android:paddingVertical="3dp"
+                        android:text="6×1"
+                        android:textColor="#3B2500"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tv_turn_chip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="3dp"
+                        android:text="T1"
+                        android:textColor="#FFFBEB"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 2. Recent Rolls & Leader Strip -->
+                <LinearLayout
+                    android:id="@+id/panel_recent_rolls"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Tap the dice to roll"
-                    android:textColor="@color/ink_muted_daylight"
-                    android:textSize="11.5sp" />
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/bg_card_daylight"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="5dp">
+
+                    <TextView
+                        android:id="@+id/tv_rolls_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:text="RECENT:"
+                        android:textColor="@color/ink_muted_daylight"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/ll_recent_rolls"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal" />
+
+                    <TextView
+                        android:id="@+id/tv_leader_chip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Lead: —"
+                        android:textColor="@color/ink_daylight"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 3. Full-Width Square Ludo Board (with per-house Name + Dice) -->
+                <com.kptyagi.ludo.ui.LudoBoardView
+                    android:id="@+id/board_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="5dp" />
+
+                <!-- 4. Active Turn Control & Synced Thumb Dice Deck -->
+                <LinearLayout
+                    android:id="@+id/panel_controls"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:background="@drawable/bg_card_daylight"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="11dp"
+                    android:paddingVertical="6dp">
+
+                    <View
+                        android:id="@+id/view_turn_dot"
+                        android:layout_width="13dp"
+                        android:layout_height="13dp"
+                        android:layout_marginEnd="9dp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tv_active_name"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Aarav"
+                            android:textColor="@color/ink_daylight"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_active_hint"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Tap dice on house or ROLL"
+                            android:textColor="@color/ink_muted_daylight"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <com.kptyagi.ludo.ui.DiceView
+                        android:id="@+id/dice_view"
+                        android:layout_width="50dp"
+                        android:layout_height="50dp"
+                        android:layout_marginEnd="8dp"
+                        android:contentDescription="Dice" />
+
+                    <Button
+                        android:id="@+id/btn_roll"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_wood_button"
+                        android:minWidth="64dp"
+                        android:paddingHorizontal="13dp"
+                        android:text="@string/roll_dice"
+                        android:textColor="#FFFBEB"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 5. 4-Player Compact Scorecard Strip (tap for Live Standings) -->
+                <LinearLayout
+                    android:id="@+id/panel_scorecard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/card_seat_red"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="2.5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_card_daylight"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="5dp">
+
+                        <TextView
+                            android:id="@+id/tv_seat_red_top"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="● Red"
+                            android:textColor="@color/ink_daylight"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_seat_red_sub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="0/4 · 6s:0 C:0"
+                            android:textColor="@color/ink_muted_daylight"
+                            android:textSize="9.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/card_seat_green"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="2.5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_card_daylight"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="5dp">
+
+                        <TextView
+                            android:id="@+id/tv_seat_green_top"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="● Green"
+                            android:textColor="@color/ink_daylight"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_seat_green_sub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="0/4 · 6s:0 C:0"
+                            android:textColor="@color/ink_muted_daylight"
+                            android:textSize="9.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/card_seat_blue"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="2.5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_card_daylight"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="5dp">
+
+                        <TextView
+                            android:id="@+id/tv_seat_blue_top"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="● Blue"
+                            android:textColor="@color/ink_daylight"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_seat_blue_sub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="0/4 · 6s:0 C:0"
+                            android:textColor="@color/ink_muted_daylight"
+                            android:textSize="9.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/card_seat_yellow"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="2.5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_card_daylight"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="5dp">
+
+                        <TextView
+                            android:id="@+id/tv_seat_yellow_top"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="● Gold"
+                            android:textColor="@color/ink_daylight"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_seat_yellow_sub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="0/4 · 6s:0 C:0"
+                            android:textColor="@color/ink_muted_daylight"
+                            android:textSize="9.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 6. Live Match Totals Bar -->
+                <LinearLayout
+                    android:id="@+id/panel_match_stats"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:background="@drawable/bg_card_daylight"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="6dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tv_stat_turns"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="1"
+                            android:textColor="@color/ink_daylight"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_stat_turns_lbl"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="TURN"
+                            android:textColor="@color/ink_muted_daylight"
+                            android:textSize="9sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tv_stat_rolls"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0"
+                            android:textColor="@color/ink_daylight"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_stat_rolls_lbl"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="ROLLS"
+                            android:textColor="@color/ink_muted_daylight"
+                            android:textSize="9sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tv_stat_sixes"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0"
+                            android:textColor="@color/ink_daylight"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_stat_sixes_lbl"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="SIXES"
+                            android:textColor="@color/ink_muted_daylight"
+                            android:textSize="9sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tv_stat_captures"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0"
+                            android:textColor="@color/ink_daylight"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_stat_captures_lbl"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="CAPTURES"
+                            android:textColor="@color/ink_muted_daylight"
+                            android:textSize="9sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 7. Live Match Feed & Active Rules (expands to fill remaining screen height) -->
+                <LinearLayout
+                    android:id="@+id/panel_feed"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_daylight"
+                    android:minHeight="104dp"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="7dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingBottom="4dp">
+
+                        <TextView
+                            android:id="@+id/tv_feed_header"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="MATCH FEED · LIVE"
+                            android:textColor="@color/ink_daylight"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_feed_rules"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Triple-6 · Exact Home"
+                            android:textColor="@color/ink_muted_daylight"
+                            android:textSize="9.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/ll_feed_entries"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
             </LinearLayout>
-
-            <com.kptyagi.ludo.ui.DiceView
-                android:id="@+id/dice_view"
-                android:layout_width="58dp"
-                android:layout_height="58dp"
-                android:layout_marginEnd="8dp"
-                android:contentDescription="Dice" />
-
-            <Button
-                android:id="@+id/btn_roll"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_wood_button"
-                android:minWidth="68dp"
-                android:paddingHorizontal="14dp"
-                android:text="@string/roll_dice"
-                android:textColor="#FFFBEB"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Compact Match Feed -->
-        <TextView
-            android:id="@+id/tv_last_log"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:background="@drawable/bg_card_daylight"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="6dp"
-            android:text="Match Feed: Ready to roll!"
-            android:textColor="@color/ink_muted_daylight"
-            android:textSize="11.5sp" />
-
+        </ScrollView>
     </LinearLayout>
 
     <!-- Event Toast Pill -->
@@ -314,7 +649,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="62dp"
+        android:layout_marginTop="56dp"
         android:elevation="12dp"
         android:paddingHorizontal="16dp"
         android:paddingVertical="8dp"
