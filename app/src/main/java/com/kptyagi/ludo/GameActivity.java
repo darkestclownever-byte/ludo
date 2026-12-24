@@ -41,6 +41,13 @@ import com.kptyagi.ludo.ui.ConfettiView;
 import com.kptyagi.ludo.ui.DialogHelper;
 import com.kptyagi.ludo.ui.DiceView;
 import com.kptyagi.ludo.ui.LudoBoardView;
+import com.kptyagi.ludo.voice.VoiceChatManager;
+import com.kptyagi.ludo.voice.VoiceOverlayController;
+
+import android.Manifest;
+import android.app.AlertDialog;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -93,6 +100,19 @@ public class GameActivity extends AppCompatActivity {
 
     private FrameLayout rootLayout;
     private LudoBoardView boardView;
+    private FrameLayout boardFrame;
+    private final VoiceChatManager voiceChat = new VoiceChatManager();
+    private VoiceOverlayController voiceOverlay;
+    private final ActivityResultLauncher<String> micPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                voiceChat.setMicPermissionGranted(granted);
+                if (granted) {
+                    voiceChat.toggleMic();
+                } else {
+                    android.widget.Toast.makeText(this, R.string.mic_permission_denied,
+                            android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
     private DiceView diceView;
     private ConfettiView confettiView;
 
@@ -177,8 +197,38 @@ public class GameActivity extends AppCompatActivity {
         }
 
         applyTheme();
+        initVoiceChat();
         renderAll();
         scheduleAIIfNeeded();
+    }
+
+    /** Builds the mic / per-player speaker controls next to each house's dice. */
+    private void initVoiceChat() {
+        if (voiceOverlay != null) voiceOverlay.detach();
+        java.util.List<PlayerColor> colors = new java.util.ArrayList<>();
+        PlayerColor local = null;
+        for (com.kptyagi.ludo.game.GameTypes.PlayerState ps : gameState.players) {
+            colors.add(ps.color);
+            if (local == null && ps.kind == PlayerKind.HUMAN) local = ps.color;
+        }
+        voiceChat.setParticipants(colors, local);
+        voiceOverlay = new VoiceOverlayController(this, boardFrame, boardView, voiceChat,
+                this::requestMicPermissionThenToggle);
+        voiceOverlay.attach(colors, local);
+    }
+
+    private void requestMicPermissionThenToggle() {
+        if (voiceChat.hasMicPermission()) {
+            voiceChat.toggleMic();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.voice_chat)
+                .setMessage(R.string.mic_permission_rationale)
+                .setPositiveButton(android.R.string.ok, (d, w) ->
+                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     @Override
@@ -205,11 +255,13 @@ public class GameActivity extends AppCompatActivity {
         super.onDestroy();
         handler.removeCallbacksAndMessages(null);
         sound.release();
+        if (voiceOverlay != null) voiceOverlay.detach();
     }
 
     private void bindViews() {
         rootLayout = findViewById(R.id.game_root);
         boardView = findViewById(R.id.board_view);
+        boardFrame = findViewById(R.id.board_frame);
         diceView = findViewById(R.id.dice_view);
         confettiView = findViewById(R.id.confetti_view);
 

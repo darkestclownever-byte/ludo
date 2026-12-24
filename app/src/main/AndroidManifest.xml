@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Voice chat: microphone is requested at runtime only when the user taps the mic. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -9,17 +12,30 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Ludo">
 
+        <!-- Launcher: luxury sign-in (Google / email / guest) -->
         <activity
-            android:name=".MainActivity"
+            android:name=".LoginActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.Ludo.Launch"
-            android:windowSoftInputMode="adjustResize">
+            android:theme="@style/Theme.Ludo.Launch">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.Ludo.Launch"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".LobbyActivity"
+            android:exported="false"
+            android:label="@string/online_battle"
+            android:theme="@style/Theme.Ludo" />
 
         <activity
             android:name=".GameActivity"

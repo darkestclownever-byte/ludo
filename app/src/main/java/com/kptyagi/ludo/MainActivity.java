@@ -117,6 +117,9 @@ public class MainActivity extends AppCompatActivity {
             rebuildPlayerRows();
         });
 
+        findViewById(R.id.btn_online_battle).setOnClickListener(v ->
+                startActivity(new Intent(this, LobbyActivity.class)));
+
         findViewById(R.id.btn_setup_guide).setOnClickListener(v ->
                 DialogHelper.showGuideDialog(this, prefs, storage.loadStats(), new DialogHelper.SettingsCallback() {
                     @Override
