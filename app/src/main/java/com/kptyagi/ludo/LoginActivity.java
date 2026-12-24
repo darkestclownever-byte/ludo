@@ -82,7 +82,7 @@ public class LoginActivity extends AppCompatActivity {
         google.setAllCaps(false);
         google.setTextColor(Color.parseColor("#241405"));
         google.setTypeface(null, Typeface.BOLD);
-        google.setBackgroundResource(R.drawable.bg_card_daylight);
+        google.setBackgroundResource(R.drawable.bg_pearl_button);
         google.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_google, 0, 0, 0);
         google.setCompoundDrawablePadding(dp(10));
         google.setOnClickListener(v -> startGoogle());

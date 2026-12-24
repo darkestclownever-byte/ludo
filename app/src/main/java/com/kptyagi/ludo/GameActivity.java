@@ -419,8 +419,8 @@ public class GameActivity extends AppCompatActivity {
         boolean emerald = (prefs.theme == TableTheme.EMERALD);
         rootLayout.setBackgroundResource(emerald ? R.drawable.bg_table_emerald : R.drawable.bg_table_daylight);
         int cardRes = emerald ? R.drawable.bg_card_emerald : R.drawable.bg_card_daylight;
-        int ink = emerald ? 0xFFF6F0E1 : 0xFF2B1D12;
-        int muted = emerald ? 0xFFBFD0C6 : 0xFF6E5844;
+        int ink = emerald ? 0xFFF6F0E1 : 0xFFF5E6C4;
+        int muted = emerald ? 0xFFBFD0C6 : 0xFFC9A96A;
 
         tvGameTitle.setTextColor(ink);
         tvTurnMeta.setTextColor(muted);
@@ -655,7 +655,7 @@ public class GameActivity extends AppCompatActivity {
             TextView empty = new TextView(this);
             empty.setText("No rolls yet");
             empty.setTextSize(10.5f);
-            empty.setTextColor(emerald ? 0xFFBFD0C6 : 0xFF6E5844);
+            empty.setTextColor(emerald ? 0xFFBFD0C6 : 0xFFC9A96A);
             llRecentRolls.addView(empty);
             return;
         }
@@ -702,7 +702,7 @@ public class GameActivity extends AppCompatActivity {
         if (found == null) {
             card.setAlpha(0.45f);
             topTv.setText(color.label + " Off");
-            topTv.setTextColor(emerald ? 0xFFBFD0C6 : 0xFF6E5844);
+            topTv.setTextColor(emerald ? 0xFFBFD0C6 : 0xFFC9A96A);
             subTv.setText("—");
             subTv.setTextColor(emerald ? 0xFF9EB5A9 : 0xFF8C7A68);
             bg.setColor(emerald ? 0xFF0E251D : 0xFFEBE0CC);
@@ -720,10 +720,10 @@ public class GameActivity extends AppCompatActivity {
                 ? ("#" + found.rank)
                 : (finished + "/" + found.tokens.size());
         topTv.setText("● " + shortName(found.name) + " " + rightMark);
-        topTv.setTextColor(emerald ? 0xFFF6F0E1 : 0xFF2B1D12);
+        topTv.setTextColor(emerald ? 0xFFF6F0E1 : 0xFFF5E6C4);
 
         subTv.setText("6s:" + found.stats.sixesRolled + " C:" + found.stats.captures + " L:" + found.stats.timesCaptured);
-        subTv.setTextColor(emerald ? 0xFFBFD0C6 : 0xFF6E5844);
+        subTv.setTextColor(emerald ? 0xFFBFD0C6 : 0xFFC9A96A);
 
         boolean isActive = (color == activeColor && gameState.phase != GamePhase.FINISHED);
         bg.setColor(emerald ? (isActive ? 0xFF1D4637 : 0xFF15352A) : (isActive ? pal.soft : 0xFFFFFBF4));
@@ -733,8 +733,8 @@ public class GameActivity extends AppCompatActivity {
 
     private void renderMatchFeed(boolean emerald) {
         llFeedEntries.removeAllViews();
-        int ink = emerald ? 0xFFF6F0E1 : 0xFF2B1D12;
-        int muted = emerald ? 0xFFBFD0C6 : 0xFF6E5844;
+        int ink = emerald ? 0xFFF6F0E1 : 0xFFF5E6C4;
+        int muted = emerald ? 0xFFBFD0C6 : 0xFFC9A96A;
 
         if (gameState.log == null || gameState.log.isEmpty()) {
             TextView tv = new TextView(this);
