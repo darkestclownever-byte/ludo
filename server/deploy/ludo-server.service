@@ -9,7 +9,7 @@ User=ludo
 Group=ludo
 WorkingDirectory=/opt/ludo-server
 ExecStart=/usr/bin/env node server.js
-Environment=PORT=8080
+Environment=PORT=8090
 Environment=HOST=127.0.0.1
 Environment=NODE_ENV=production
 Restart=always

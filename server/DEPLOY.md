@@ -2,7 +2,7 @@
 
 Target: Oracle Always Free VM `Hermes-Micro` (public IP 130.210.110.184, 1 GB RAM, Ubuntu).
 Clients connect with `wss://<your-domain>` (port 443). The Node server listens only on
-127.0.0.1:8080; Caddy is the public entry point.
+127.0.0.1:8090; Caddy is the public entry point.
 
 ## 0. Domain (needed for wss://)
 Domain: **`api.kptyagi.store`**.
