@@ -11,6 +11,8 @@ const MAX_MSG_BYTES = 16 * 1024;
 const MAX_ROOMS = 500;
 const ROOM_IDLE_MS = 30 * 60 * 1000;
 const HEARTBEAT_MS = 30 * 1000;
+// If a player leaves or drops during a live match, the rest get this long before it auto-aborts.
+const ABORT_MS = parseInt(process.env.ABORT_MS || String(60 * 1000), 10);
 const MODE_SIZE = { '1v1': 2, '2v2': 4, '4p': 4, quick: 2 };
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -57,17 +59,39 @@ function addToRoom(client, room) {
   room.lastActive = Date.now();
 }
 
+function deleteRoom(room) {
+  if (room.abortTimer) clearTimeout(room.abortTimer);
+  room.abortTimer = null;
+  rooms.delete(room.code);
+}
+
 function leaveRoom(client) {
   const room = client.roomCode ? rooms.get(client.roomCode) : null;
   client.roomCode = null;
   if (!room) return;
   room.members = room.members.filter((m) => m.id !== client.id);
   if (room.members.length === 0) {
-    rooms.delete(room.code);
-  } else {
-    broadcast(room, { type: 'player_left', id: client.id });
-    room.lastActive = Date.now();
+    deleteRoom(room);
+    return;
   }
+  broadcast(room, { type: 'player_left', id: client.id });
+  room.lastActive = Date.now();
+  if (room.started && !room.over && !room.abortTimer) {
+    broadcast(room, { type: 'abort_scheduled', id: client.id, seconds: Math.round(ABORT_MS / 1000) });
+    room.abortTimer = setTimeout(() => abortMatch(room), ABORT_MS);
+  }
+}
+
+// Ends a live match whose player(s) left. A 2-player room gives the win to the one still there.
+function abortMatch(room) {
+  room.abortTimer = null;
+  if (!rooms.has(room.code) || room.over) return;
+  const remaining = room.members.slice();
+  const winnerId = remaining.length === 1 ? remaining[0].id : null;
+  broadcast(room, { type: 'match_aborted', reason: 'opponent_left', winnerId });
+  for (const m of remaining) m.roomCode = null;
+  room.members = [];
+  deleteRoom(room);
 }
 
 function removeFromQueues(client) {
@@ -185,6 +209,14 @@ wss.on('connection', (ws) => {
       case 'move':
       case 'roll':
         return relay(client, msg.type, msg.payload === undefined ? null : msg.payload);
+      case 'game_over': {
+        const room = client.roomCode ? rooms.get(client.roomCode) : null;
+        if (!room || !room.started) return undefined;
+        room.over = true;
+        if (room.abortTimer) clearTimeout(room.abortTimer);
+        room.abortTimer = null;
+        return undefined;
+      }
       case 'chat': {
         const text = String(msg.text || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 200);
         if (!text) return undefined;
@@ -217,7 +249,7 @@ setInterval(() => {
     if (now - room.lastActive > ROOM_IDLE_MS) {
       broadcast(room, { type: 'room_expired', code: room.code });
       for (const m of room.members) m.roomCode = null;
-      rooms.delete(room.code);
+      deleteRoom(room);
     }
   }
 }, 60 * 1000);
@@ -226,4 +258,4 @@ wss.on('listening', () => {
   console.log(`Ludo server listening on ${HOST}:${PORT}`);
 });
 
-module.exports = { wss };
+module.exports = { wss, ABORT_MS };

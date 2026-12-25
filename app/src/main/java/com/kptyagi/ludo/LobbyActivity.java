@@ -1,5 +1,6 @@
 package com.kptyagi.ludo;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -17,8 +18,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.kptyagi.ludo.auth.AuthManager;
 import com.kptyagi.ludo.online.MatchmakingClient.Mode;
-import com.kptyagi.ludo.online.OnlineClient;
 import com.kptyagi.ludo.online.OnlineConfig;
+import com.kptyagi.ludo.online.OnlineSession;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -28,12 +29,11 @@ import org.json.JSONObject;
  * Online Battle lobby backed by the Ludo WebSocket server.
  * Supports Find Match (quick queue), Create Private Room and Join Room.
  *
- * Live game-state sync is NOT wired yet: when a match starts the lobby shows the
- * roster; the board will be connected to the server in the next step.
+ * When a match starts, the lobby hands the shared socket to GameActivity, which
+ * syncs dice rolls and token moves through the server (see OnlineSession).
  */
-public class LobbyActivity extends AppCompatActivity implements OnlineClient.Listener {
+public class LobbyActivity extends AppCompatActivity implements OnlineSession.Sink {
 
-    private OnlineClient online;
     private String localName;
     private Mode selectedMode = Mode.ONE_V_ONE;
     private boolean searching = false;
@@ -52,23 +52,25 @@ public class LobbyActivity extends AppCompatActivity implements OnlineClient.Lis
         localName = acct != null ? acct.greetingName() : "Player";
         buildUi();
         selectMode(Mode.ONE_V_ONE);
-        online = new OnlineClient(OnlineConfig.SERVER_URL, this);
         setConnectionText(getString(R.string.online_connecting));
-        online.connect();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        OnlineSession.attachLobby(this, localName);
+        setConnectionText(getString(OnlineSession.isConnected()
+                ? R.string.online_connected : R.string.online_connecting));
     }
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
-    // ---- OnlineClient.Listener (background thread) -------------------------
+    // ---- OnlineSession.Sink (background thread) ----------------------------
 
     @Override
     public void onConnected() {
-        JSONObject hello = new JSONObject();
-        put(hello, "type", "hello");
-        put(hello, "name", localName);
-        online.send(hello);
         runOnUiThread(() -> setConnectionText(getString(R.string.online_connected)));
     }
 
@@ -116,8 +118,10 @@ public class LobbyActivity extends AppCompatActivity implements OnlineClient.Lis
             case "match_start":
                 searching = false;
                 resetSearchUi();
-                showStatus("Match ready: " + playerNames(msg.optJSONArray("players"))
-                        + "\n(Live board sync is the next step.)");
+                OnlineSession.onMatchStart(msg);
+                Intent game = new Intent(this, GameActivity.class);
+                game.putExtra(GameActivity.EXTRA_ONLINE, true);
+                startActivity(game);
                 break;
             case "room_expired":
                 showStatus("Room expired due to inactivity");
@@ -172,14 +176,14 @@ public class LobbyActivity extends AppCompatActivity implements OnlineClient.Lis
         JSONObject m = new JSONObject();
         put(m, "type", "find_match");
         put(m, "mode", OnlineConfig.modeKey(selectedMode));
-        online.send(m);
+        OnlineSession.send(m);
     }
 
     private void cancelSearch() {
         searching = false;
         JSONObject m = new JSONObject();
         put(m, "type", "cancel_search");
-        online.send(m);
+        OnlineSession.send(m);
         resetSearchUi();
     }
 
@@ -191,7 +195,7 @@ public class LobbyActivity extends AppCompatActivity implements OnlineClient.Lis
         JSONObject m = new JSONObject();
         put(m, "type", "create_room");
         put(m, "mode", OnlineConfig.modeKey(selectedMode));
-        online.send(m);
+        OnlineSession.send(m);
     }
 
     private void joinRoom() {
@@ -207,11 +211,11 @@ public class LobbyActivity extends AppCompatActivity implements OnlineClient.Lis
         JSONObject m = new JSONObject();
         put(m, "type", "join_room");
         put(m, "code", code);
-        online.send(m);
+        OnlineSession.send(m);
     }
 
     private boolean isOnline() {
-        return online != null && online.isConnected();
+        return OnlineSession.isConnected();
     }
 
     private void selectMode(Mode m) {
@@ -244,13 +248,14 @@ public class LobbyActivity extends AppCompatActivity implements OnlineClient.Lis
 
     @Override
     protected void onDestroy() {
-        if (online != null) {
-            if (searching) {
-                JSONObject m = new JSONObject();
-                put(m, "type", "cancel_search");
-                online.send(m);
-            }
-            online.close();
+        OnlineSession.detachLobby(this);
+        if (searching) {
+            JSONObject m = new JSONObject();
+            put(m, "type", "cancel_search");
+            OnlineSession.send(m);
+        }
+        if (isFinishing() && !OnlineSession.inMatch()) {
+            OnlineSession.shutdown();
         }
         super.onDestroy();
     }
