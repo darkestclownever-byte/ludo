@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delete Account - Ludo with friendzzz</title>
+<style>
+  :root {
+    --gold: #d4af37;
+    --gold-soft: #fce7a6;
+    --ink: #1f1a12;
+    --muted: #6b5f4a;
+    --paper: #fffdf7;
+    --line: #efe6cf;
+    --danger: #9b2c2c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    line-height: 1.7;
+    background:
+      radial-gradient(1200px 500px at 10% -10%, #3a2c10 0%, transparent 60%),
+      linear-gradient(180deg, #171209 0px, #171209 260px, var(--paper) 260px);
+    min-height: 100vh;
+  }
+  header.hero {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 56px 24px 88px;
+    color: var(--gold-soft);
+  }
+  .brand {
+    letter-spacing: 0.32em;
+    font-size: 12px;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 700;
+  }
+  header.hero h1 {
+    margin: 10px 0 8px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 40px;
+    font-weight: 700;
+    color: #fff3cf;
+  }
+  .hero p { margin: 0; color: #d9c79a; font-size: 15px; }
+  .hero .divider {
+    height: 2px;
+    width: 72px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+    margin: 18px 0 0;
+  }
+
+  main {
+    max-width: 860px;
+    margin: -56px auto 0;
+    padding: 0 16px 56px;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 26px 28px;
+    margin-bottom: 18px;
+    box-shadow: 0 6px 22px rgba(60, 40, 0, 0.06);
+  }
+  h2 {
+    font-size: 19px;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f3d77a, #b8912a);
+    color: #2a1e05;
+    font-size: 14px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  h3 { font-size: 15.5px; margin: 16px 0 6px; color: #3d3320; }
+  p { margin: 8px 0; }
+  ol, ul { padding-left: 22px; margin: 6px 0 4px; }
+  li { margin-bottom: 8px; }
+  a { color: #8a6412; text-decoration: none; border-bottom: 1px solid #e4cd84; }
+  a:hover { border-bottom-color: var(--gold); }
+  code {
+    background: #f7f1df;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 13.5px;
+  }
+  .warn {
+    background: #fdf1f1;
+    border: 1px solid #efc4c4;
+    border-left: 5px solid var(--danger);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin: 14px 0;
+    color: #4a1d1d;
+  }
+  .info {
+    background: linear-gradient(135deg, #fff9e6, #fff3cc);
+    border: 1px solid #ecd58a;
+    border-left: 5px solid var(--gold);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin: 14px 0;
+  }
+  .btn {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 12px 22px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f3d77a, #b8912a);
+    color: #2a1e05 !important;
+    font-weight: 700;
+    border: none;
+  }
+  .contact-box {
+    background: linear-gradient(135deg, #1f1a12, #2e2412);
+    color: #f3e3b5;
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-top: 6px;
+  }
+  .contact-box strong { color: #fff3cf; }
+  .contact-box a { color: #f3d77a; border-bottom-color: #6f5a22; }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13.5px;
+    margin-top: 26px;
+  }
+  footer .gold { color: #b8912a; font-weight: 700; }
+
+  @media (max-width: 600px) {
+    header.hero { padding: 40px 20px 76px; }
+    header.hero h1 { font-size: 30px; }
+    .card { padding: 20px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="brand">KP Tyagi Tech Solutions</div>
+  <h1>Delete Account</h1>
+  <p>Ludo with friendzzz</p>
+  <div class="divider"></div>
+</header>
+
+<main>
+
+  <section class="card">
+    <p>This page explains how to delete your account and the data linked to it in <strong>Ludo with friendzzz</strong> (package <code>com.kptyagi.ludo</code>).</p>
+    <div class="info">
+      Ludo keeps your account on your device. Email and Google sign-in details are not stored on our servers, and online match data is removed from the server when a match or room ends.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">1</span>Delete from inside the app</h2>
+    <ol>
+      <li>Open the app and go to the <strong>main menu</strong>.</li>
+      <li>Tap <strong>Sign out</strong> to end your current session.</li>
+      <li>Open Android <strong>Settings</strong> &rarr; <strong>Apps</strong> &rarr; <strong>Ludo with friendzzz</strong> &rarr; <strong>Storage &amp; cache</strong> &rarr; <strong>Clear storage</strong>. This removes all local account, match, and settings data.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span>Delete by uninstalling</h2>
+    <p>Uninstalling the app also removes all data stored on your device:</p>
+    <ol>
+      <li>Long-press the app icon and choose <strong>Uninstall</strong>, or go to Android <strong>Settings</strong> &rarr; <strong>Apps</strong> &rarr; <strong>Ludo with friendzzz</strong> &rarr; <strong>Uninstall</strong>.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span>Revoke Google access (optional)</h2>
+    <p>If you signed in with Google, you can also remove the app's access to your Google account:</p>
+    <ol>
+      <li>Open <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.</li>
+      <li>Find <strong>Ludo with friendzzz</strong> and choose <strong>Remove access</strong>.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">4</span>Request deletion by email</h2>
+    <p>If you cannot access the app, or you want us to confirm that your data has been removed, send us a request. We will reply within 30 days.</p>
+    <div class="warn">
+      <strong>Please include</strong> the email address you used to sign in, and your display name in the app. We use these only to find your account. We will not ask for your password.
+    </div>
+    <a class="btn" href="mailto:founder@kptyagi.store?subject=Account%20deletion%20request%20-%20Ludo%20with%20friendzzz">Email a deletion request</a>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">5</span>What gets deleted</h2>
+    <ul>
+      <li><strong>On your device:</strong> sign-in session, email account record (email and password hash), saved match, match statistics, and settings.</li>
+      <li><strong>On our server:</strong> nothing is stored long-term. Online room and match data is held in memory only and is removed when the room or match ends.</li>
+      <li><strong>Google:</strong> we do not keep copies of your Google account data. Revoking access (step 3) stops further access by the app.</li>
+    </ul>
+    <p>Some information may be kept where the law requires it, for example for fraud prevention or legal records.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">6</span>Contact us</h2>
+    <div class="contact-box">
+      <strong>KP Tyagi Tech Solutions</strong><br>
+      Email: <a href="mailto:founder@kptyagi.store">founder@kptyagi.store</a><br>
+      Phone: +91 82182 59756
+    </div>
+  </section>
+
+  <footer>
+    &copy; 2026 <span class="gold">KP Tyagi Tech Solutions</span>. All rights reserved.
+  </footer>
+
+</main>
+</body>
+</html>
