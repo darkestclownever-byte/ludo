@@ -116,6 +116,8 @@ public class LudoBoardView extends View {
     private final List<BurstEffect> bursts = new ArrayList<>();
     private final List<RenderedToken> hitTargets = new ArrayList<>();
     private final Map<PlayerColor, RectF> houseDiceHitRects = new EnumMap<>(PlayerColor.class);
+    /** Per house: x = right edge of the drawn player name, y span = nameplate height. */
+    private final Map<PlayerColor, RectF> houseNameRects = new EnumMap<>(PlayerColor.class);
     private final Map<PlayerColor, Integer> lastDiceByColor = new EnumMap<>(PlayerColor.class);
     private final Map<PlayerColor, PlayerState> playerByColor = new EnumMap<>(PlayerColor.class);
 
@@ -173,6 +175,7 @@ public class LudoBoardView extends View {
             startColorMap.put(LudoBoard.START_TRACK_INDEX.get(c), c);
             gateColorMap.put(LudoBoard.GATE_TRACK_INDEX.get(c), c);
             houseDiceHitRects.put(c, new RectF());
+            houseNameRects.put(c, new RectF());
         }
         for (int idx : LudoBoard.STAR_TRACK_INDICES) {
             starSet.add(idx);
@@ -189,6 +192,15 @@ public class LudoBoardView extends View {
      */
     public RectF getHouseDiceRect(PlayerColor color) {
         RectF r = houseDiceHitRects.get(color);
+        return r == null ? new RectF() : new RectF(r);
+    }
+
+    /**
+     * Returns the nameplate anchor for a house (view pixel coords): left/right both at the end of
+     * the drawn player name, top/bottom span the nameplate. Empty before the first draw.
+     */
+    public RectF getHouseNameRect(PlayerColor color) {
+        RectF r = houseNameRects.get(color);
         return r == null ? new RectF() : new RectF(r);
     }
 
@@ -594,6 +606,12 @@ public class LudoBoardView extends View {
         textPaint.setColor(player != null ? 0xFFFFFBEB : 0xCCDED5C8);
         Paint.FontMetrics fm = textPaint.getFontMetrics();
         canvas.drawText(fitted, left + textLeftPad, centerY - (fm.ascent + fm.descent) * 0.5f, textPaint);
+
+        float nameEnd = left + textLeftPad + textPaint.measureText(fitted);
+        RectF nameRect = houseNameRects.get(color);
+        if (nameRect != null) {
+            nameRect.set(nameEnd, top, nameEnd, bottom);
+        }
     }
 
     private void drawHouseDiceRow(Canvas canvas, float hx, float hy, PlayerColor color,
@@ -617,58 +635,7 @@ public class LudoBoardView extends View {
             return;
         }
 
-        // Left status chip
-        float chipLeft = hx + cellSize * 0.52f;
-        float chipRight = hx + cellSize * 2.18f;
-        float chipTop = dieCy - cellSize * 0.29f;
-        float chipBottom = dieCy + cellSize * 0.29f;
         Integer lastVal = lastDiceByColor.get(color);
-
-        String statusLabel;
-        int chipBg;
-        int chipInk;
-        if (player.rank != null) {
-            statusLabel = "#" + player.rank + (player.rank == 1 ? " WIN" : "");
-            chipBg = 0xFFFACC15;
-            chipInk = 0xFF3B2500;
-        } else if (isActive && rolling) {
-            statusLabel = "ROLL";
-            chipBg = pal.primary;
-            chipInk = 0xFFFFFBEB;
-        } else if (isActive && canRollOnBoard) {
-            statusLabel = "TAP";
-            chipBg = 0xFFFACC15;
-            chipInk = 0xFF3B2500;
-        } else if (isActive && gameState != null && gameState.phase == GamePhase.AWAITING_MOVE) {
-            statusLabel = "MOVE";
-            chipBg = pal.primary;
-            chipInk = 0xFFFFFBEB;
-        } else if (isActive) {
-            statusLabel = "TURN";
-            chipBg = pal.primary;
-            chipInk = 0xFFFFFBEB;
-        } else if (lastVal != null) {
-            statusLabel = "LAST " + lastVal;
-            chipBg = pal.soft;
-            chipInk = pal.deep;
-        } else {
-            statusLabel = player.kind == PlayerKind.AI ? "WAIT" : "READY";
-            chipBg = pal.soft;
-            chipInk = pal.deep;
-        }
-
-        tempRect.set(chipLeft, chipTop, chipRight, chipBottom);
-        fillPaint.setColor(chipBg);
-        canvas.drawRoundRect(tempRect, cellSize * 0.18f, cellSize * 0.18f, fillPaint);
-        strokePaint.setColor(isActive && canRollOnBoard ? pal.deep : pal.softBorder);
-        strokePaint.setStrokeWidth(Math.max(1f, cellSize * 0.036f));
-        canvas.drawRoundRect(tempRect, cellSize * 0.18f, cellSize * 0.18f, strokePaint);
-
-        textPaint.setTextSize(cellSize * 0.27f);
-        textPaint.setTextAlign(Paint.Align.CENTER);
-        textPaint.setColor(chipInk);
-        Paint.FontMetrics sfm = textPaint.getFontMetrics();
-        canvas.drawText(statusLabel, tempRect.centerX(), dieCy - (sfm.ascent + sfm.descent) * 0.5f, textPaint);
 
         // Center tactile player die directly under the player's name
         boolean isRollingHere = isActive && rolling;
@@ -701,13 +668,6 @@ public class LudoBoardView extends View {
             strokePaint.setStrokeWidth(Math.max(1f, cellSize * 0.032f));
             canvas.drawCircle(px, pipCy, pipR, strokePaint);
         }
-
-        String progText = (finished == tokensPerPlayer) ? "HOME!" : (finished + "/" + tokensPerPlayer);
-        textPaint.setTextSize(cellSize * 0.25f);
-        textPaint.setTextAlign(Paint.Align.CENTER);
-        textPaint.setColor(pal.deep);
-        Paint.FontMetrics pfm = textPaint.getFontMetrics();
-        canvas.drawText(progText, progCx, dieCy + cellSize * 0.27f - (pfm.ascent + pfm.descent) * 0.5f, textPaint);
     }
 
     private void drawMiniDie(Canvas canvas, float cx, float cy, float size, int face, int accentColor,

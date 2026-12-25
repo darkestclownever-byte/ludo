@@ -21,7 +21,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Places small mic / speaker controls right next to each house's dice on the board.
+ * Places small mic / speaker controls right next to each player's name on the board.
  *  - Every player gets a speaker button: tap to silence ONLY that player for you.
  *  - The local human additionally gets a mic button (toggles your microphone).
  *
@@ -105,12 +105,12 @@ public final class VoiceOverlayController {
         speakerButtons.clear();
     }
 
-    /** Place each pill just outside its house's dice, in board coordinates. */
+    /** Place each pill just after its player's name, in board coordinates. */
     private void reposition() {
         for (Map.Entry<PlayerColor, LinearLayout> e : pills.entrySet()) {
-            RectF dice = board.getHouseDiceRect(e.getKey());
+            RectF name = board.getHouseNameRect(e.getKey());
             LinearLayout pill = e.getValue();
-            if (dice.isEmpty()) {
+            if (name.isEmpty()) {
                 pill.setVisibility(View.INVISIBLE);
                 continue;
             }
@@ -123,11 +123,11 @@ public final class VoiceOverlayController {
                 pillW = pill.getMeasuredWidth();
                 pillH = pill.getMeasuredHeight();
             }
-            float x = dice.right + dp(4);
+            float x = name.right + dp(6);
             if (x + pillW > board.getWidth()) {
-                x = dice.left - pillW - dp(4);
+                x = board.getWidth() - pillW - dp(2);
             }
-            float y = dice.centerY() - pillH / 2f;
+            float y = name.centerY() - pillH / 2f;
             pill.setTranslationX(x);
             pill.setTranslationY(y);
         }
