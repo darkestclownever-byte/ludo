@@ -212,8 +212,8 @@ public class MainActivity extends AppCompatActivity {
         boolean emerald = (prefs.theme == TableTheme.EMERALD);
         rootScroll.setBackgroundResource(emerald ? R.drawable.bg_table_emerald : R.drawable.bg_table_daylight);
         int cardRes = emerald ? R.drawable.bg_card_emerald : R.drawable.bg_card_daylight;
-        int ink = emerald ? 0xFFF6F0E1 : 0xFF2B1D12;
-        int muted = emerald ? 0xFFBFD0C6 : 0xFF6E5844;
+        int ink = emerald ? 0xFFF6F0E1 : 0xFFF5E6C4;
+        int muted = emerald ? 0xFFBFD0C6 : 0xFFC9A96A;
 
         findViewById(R.id.card_players).setBackgroundResource(cardRes);
         findViewById(R.id.card_rules).setBackgroundResource(cardRes);
@@ -251,8 +251,8 @@ public class MainActivity extends AppCompatActivity {
     private void rebuildPlayerRows() {
         playersContainer.removeAllViews();
         boolean emerald = (prefs.theme == TableTheme.EMERALD);
-        int ink = emerald ? 0xFFF6F0E1 : 0xFF2B1D12;
-        int muted = emerald ? 0xFFBFD0C6 : 0xFF6E5844;
+        int ink = emerald ? 0xFFF6F0E1 : 0xFFF5E6C4;
+        int muted = emerald ? 0xFFBFD0C6 : 0xFFC9A96A;
 
         for (int i = 0; i < players.size(); i++) {
             final int index = i;

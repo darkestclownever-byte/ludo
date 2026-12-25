@@ -1,6 +1,5 @@
 package com.kptyagi.ludo;
 
-import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -13,25 +12,34 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.kptyagi.ludo.auth.AuthManager;
-import com.kptyagi.ludo.game.StorageManager;
-import com.kptyagi.ludo.online.MatchmakingClient;
-import com.kptyagi.ludo.online.MatchmakingClient.MatchResult;
 import com.kptyagi.ludo.online.MatchmakingClient.Mode;
+import com.kptyagi.ludo.online.OnlineClient;
+import com.kptyagi.ludo.online.OnlineConfig;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
- * Online Battle lobby: pick a mode, then Find Match, or create / join a private room.
- * Matchmaking is currently a local simulation (see {@link MatchmakingClient}).
+ * Online Battle lobby backed by the Ludo WebSocket server.
+ * Supports Find Match (quick queue), Create Private Room and Join Room.
+ *
+ * Live game-state sync is NOT wired yet: when a match starts the lobby shows the
+ * roster; the board will be connected to the server in the next step.
  */
-public class LobbyActivity extends AppCompatActivity {
+public class LobbyActivity extends AppCompatActivity implements OnlineClient.Listener {
 
-    private MatchmakingClient matchmaking;
-    private StorageManager storage;
+    private OnlineClient online;
+    private String localName;
     private Mode selectedMode = Mode.ONE_V_ONE;
+    private boolean searching = false;
 
     private TextView tvStatus;
+    private TextView tvConnection;
     private Button btnFind;
     private Button btnCancel;
     private EditText etRoom;
@@ -40,18 +48,214 @@ public class LobbyActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        storage = new StorageManager(this);
-        AuthManager auth = new AuthManager(this);
-        AuthManager.Account acct = auth.getCurrentAccount();
-        String name = acct != null ? acct.greetingName() : "You";
-        matchmaking = new MatchmakingClient(name);
+        AuthManager.Account acct = new AuthManager(this).getCurrentAccount();
+        localName = acct != null ? acct.greetingName() : "Player";
         buildUi();
         selectMode(Mode.ONE_V_ONE);
+        online = new OnlineClient(OnlineConfig.SERVER_URL, this);
+        setConnectionText(getString(R.string.online_connecting));
+        online.connect();
     }
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
+
+    // ---- OnlineClient.Listener (background thread) -------------------------
+
+    @Override
+    public void onConnected() {
+        JSONObject hello = new JSONObject();
+        put(hello, "type", "hello");
+        put(hello, "name", localName);
+        online.send(hello);
+        runOnUiThread(() -> setConnectionText(getString(R.string.online_connected)));
+    }
+
+    @Override
+    public void onMessage(@NonNull JSONObject msg) {
+        runOnUiThread(() -> handleServerMessage(msg));
+    }
+
+    @Override
+    public void onDisconnected(String reason) {
+        runOnUiThread(() -> {
+            searching = false;
+            resetSearchUi();
+            setConnectionText(getString(R.string.online_offline));
+        });
+    }
+
+    // ---- server messages (UI thread) ---------------------------------------
+
+    private void handleServerMessage(JSONObject msg) {
+        String type = msg.optString("type");
+        switch (type) {
+            case "searching":
+                tvStatus.setText(R.string.searching);
+                showStatus();
+                break;
+            case "search_cancelled":
+                searching = false;
+                resetSearchUi();
+                break;
+            case "room_created":
+                showStatus("Room code: " + msg.optString("code") + "  (share this with friends)");
+                break;
+            case "room_joined":
+                searching = false;
+                resetSearchUi();
+                showStatus("Joined room " + msg.optString("code") + " - " + playerNames(msg.optJSONArray("players")));
+                break;
+            case "player_joined":
+                showStatus(msg.optString("name") + " joined the room");
+                break;
+            case "player_left":
+                showStatus("A player left the room");
+                break;
+            case "match_start":
+                searching = false;
+                resetSearchUi();
+                showStatus("Match ready: " + playerNames(msg.optJSONArray("players"))
+                        + "\n(Live board sync is the next step.)");
+                break;
+            case "room_expired":
+                showStatus("Room expired due to inactivity");
+                break;
+            case "error":
+                searching = false;
+                resetSearchUi();
+                Toast.makeText(this, errorText(msg.optString("message")), Toast.LENGTH_LONG).show();
+                break;
+            default:
+                break;
+        }
+    }
+
+    private String errorText(String code) {
+        switch (code) {
+            case "room_not_found":
+                return "Room not found. Check the code.";
+            case "room_full":
+                return "Room is full.";
+            case "room_started":
+                return "This match has already started.";
+            case "server_busy":
+                return "Server is busy, try again.";
+            default:
+                return "Error: " + code;
+        }
+    }
+
+    private String playerNames(JSONArray players) {
+        if (players == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < players.length(); i++) {
+            JSONObject p = players.optJSONObject(i);
+            if (p == null) continue;
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(p.optString("name"));
+        }
+        return sb.toString();
+    }
+
+    // ---- UI actions --------------------------------------------------------
+
+    private void startSearch() {
+        if (!isOnline()) {
+            Toast.makeText(this, R.string.online_offline, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        searching = true;
+        btnFind.setEnabled(false);
+        btnCancel.setVisibility(View.VISIBLE);
+        JSONObject m = new JSONObject();
+        put(m, "type", "find_match");
+        put(m, "mode", OnlineConfig.modeKey(selectedMode));
+        online.send(m);
+    }
+
+    private void cancelSearch() {
+        searching = false;
+        JSONObject m = new JSONObject();
+        put(m, "type", "cancel_search");
+        online.send(m);
+        resetSearchUi();
+    }
+
+    private void createRoom() {
+        if (!isOnline()) {
+            Toast.makeText(this, R.string.online_offline, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        JSONObject m = new JSONObject();
+        put(m, "type", "create_room");
+        put(m, "mode", OnlineConfig.modeKey(selectedMode));
+        online.send(m);
+    }
+
+    private void joinRoom() {
+        String code = etRoom.getText().toString().trim().toUpperCase();
+        if (code.isEmpty()) {
+            Toast.makeText(this, R.string.room_code, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!isOnline()) {
+            Toast.makeText(this, R.string.online_offline, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        JSONObject m = new JSONObject();
+        put(m, "type", "join_room");
+        put(m, "code", code);
+        online.send(m);
+    }
+
+    private boolean isOnline() {
+        return online != null && online.isConnected();
+    }
+
+    private void selectMode(Mode m) {
+        selectedMode = m;
+        int idx = m == Mode.ONE_V_ONE ? 0 : m == Mode.TWO_V_TWO ? 1 : m == Mode.FOUR_PLAYER ? 2 : 3;
+        for (int i = 0; i < modeButtons.length; i++) {
+            boolean on = i == idx;
+            modeButtons[i].setTextColor(Color.parseColor(on ? "#241405" : "#F5E6C4"));
+            modeButtons[i].setBackgroundResource(on ? R.drawable.bg_gold_button : R.drawable.bg_luxury_chip);
+        }
+    }
+
+    private void resetSearchUi() {
+        btnCancel.setVisibility(View.GONE);
+        btnFind.setEnabled(true);
+    }
+
+    private void showStatus() {
+        tvStatus.setVisibility(View.VISIBLE);
+    }
+
+    private void showStatus(String text) {
+        tvStatus.setText(text);
+        tvStatus.setVisibility(View.VISIBLE);
+    }
+
+    private void setConnectionText(String text) {
+        tvConnection.setText(text);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (online != null) {
+            if (searching) {
+                JSONObject m = new JSONObject();
+                put(m, "type", "cancel_search");
+                online.send(m);
+            }
+            online.close();
+        }
+        super.onDestroy();
+    }
+
+    // ---- building the UI ---------------------------------------------------
 
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
@@ -65,23 +269,21 @@ public class LobbyActivity extends AppCompatActivity {
 
         Button back = chip(getString(R.string.close));
         back.setOnClickListener(v -> finish());
-        LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        root.addView(back, backLp);
+        root.addView(back, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         TextView title = text(getString(R.string.online_battle), 30, R.color.gold_1, Typeface.BOLD);
         title.setPadding(0, dp(12), 0, 0);
         root.addView(title);
 
-        TextView sub = text(getString(R.string.online_battle_desc), 14, R.color.muted_lux, Typeface.NORMAL);
-        sub.setPadding(0, dp(4), 0, dp(18));
-        root.addView(sub);
+        tvConnection = text("", 13, R.color.muted_lux, Typeface.NORMAL);
+        tvConnection.setPadding(0, dp(4), 0, dp(14));
+        root.addView(tvConnection);
 
         LinearLayout card = panel();
         root.addView(card, matchWrap());
 
-        TextView modesLabel = text(getString(R.string.online_battle), 13, R.color.gold_2, Typeface.BOLD);
-        card.addView(modesLabel);
+        card.addView(text(getString(R.string.online_battle), 13, R.color.gold_2, Typeface.BOLD));
 
         String[] labels = {
                 getString(R.string.mode_1v1),
@@ -133,17 +335,12 @@ public class LobbyActivity extends AppCompatActivity {
         rcLp.topMargin = dp(18);
         root.addView(roomCard, rcLp);
 
-        TextView roomLabel = text(getString(R.string.create_room), 13, R.color.gold_2, Typeface.BOLD);
-        roomCard.addView(roomLabel);
+        roomCard.addView(text(getString(R.string.create_room), 13, R.color.gold_2, Typeface.BOLD));
 
         Button create = gold(getString(R.string.create_room));
         LinearLayout.LayoutParams crLp = matchWrap();
         crLp.topMargin = dp(10);
-        create.setOnClickListener(v -> {
-            MatchResult m = matchmaking.createRoom(selectedMode);
-            Toast.makeText(this, getString(R.string.room_code) + ": " + m.roomId, Toast.LENGTH_LONG).show();
-            launchMatch(m);
-        });
+        create.setOnClickListener(v -> createRoom());
         roomCard.addView(create, crLp);
 
         etRoom = new EditText(this);
@@ -160,65 +357,10 @@ public class LobbyActivity extends AppCompatActivity {
         Button join = chip(getString(R.string.join_room));
         LinearLayout.LayoutParams jLp = matchWrap();
         jLp.topMargin = dp(10);
-        join.setOnClickListener(v -> {
-            String code = etRoom.getText().toString().trim();
-            if (code.isEmpty()) {
-                Toast.makeText(this, R.string.room_code, Toast.LENGTH_SHORT).show();
-                return;
-            }
-            launchMatch(matchmaking.joinRoom(selectedMode, code));
-        });
+        join.setOnClickListener(v -> joinRoom());
         roomCard.addView(join, jLp);
 
         setContentView(scroll);
-    }
-
-    private void selectMode(Mode m) {
-        selectedMode = m;
-        int idx = m == Mode.ONE_V_ONE ? 0 : m == Mode.TWO_V_TWO ? 1 : m == Mode.FOUR_PLAYER ? 2 : 3;
-        for (int i = 0; i < modeButtons.length; i++) {
-            boolean on = i == idx;
-            modeButtons[i].setTextColor(Color.parseColor(on ? "#241405" : "#F5E6C4"));
-            modeButtons[i].setBackgroundResource(on ? R.drawable.bg_gold_button : R.drawable.bg_luxury_chip);
-        }
-    }
-
-    private void startSearch() {
-        tvStatus.setText(R.string.searching);
-        tvStatus.setVisibility(View.VISIBLE);
-        btnCancel.setVisibility(View.VISIBLE);
-        btnFind.setEnabled(false);
-        matchmaking.findMatch(selectedMode, 2500, new MatchmakingClient.MatchCallback() {
-            @Override
-            public void onFound(MatchResult result) {
-                if (isFinishing()) return;
-                tvStatus.setText(R.string.match_found);
-                launchMatch(result);
-            }
-
-            @Override
-            public void onCancelled() {
-                resetSearchUi();
-            }
-        });
-    }
-
-    private void cancelSearch() {
-        matchmaking.cancel();
-        resetSearchUi();
-    }
-
-    private void resetSearchUi() {
-        tvStatus.setVisibility(View.GONE);
-        btnCancel.setVisibility(View.GONE);
-        btnFind.setEnabled(true);
-    }
-
-    private void launchMatch(MatchResult result) {
-        storage.saveSetupPlayers(result.players);
-        Intent intent = new Intent(this, GameActivity.class);
-        intent.putExtra(GameActivity.EXTRA_RESUME, false);
-        startActivity(intent);
     }
 
     private TextView text(String value, int sp, int colorRes, int style) {
@@ -262,9 +404,11 @@ public class LobbyActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
     }
 
-    @Override
-    protected void onDestroy() {
-        matchmaking.cancel();
-        super.onDestroy();
+    private static void put(JSONObject o, String key, Object value) {
+        try {
+            o.put(key, value);
+        } catch (JSONException ignored) {
+            // Keys are constants; this cannot fail for String values.
+        }
     }
 }

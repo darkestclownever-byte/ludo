@@ -63,4 +63,7 @@
     <string name="mic_permission_rationale">Microphone access is needed so you can talk to other players during the match.</string>
     <string name="mic_permission_denied">Microphone permission denied. Voice chat is unavailable.</string>
     <string name="voice_you">You</string>
+    <string name="online_connecting">Connecting to online server…</string>
+    <string name="online_connected">Online · ready to play</string>
+    <string name="online_offline">Offline · server unreachable</string>
 </resources>
