@@ -1,5 +1,6 @@
-# Replace ludo.example.duckdns.org with your real domain (must point to the VM's public IP).
+# Domain: api.kptyagi.store (Cloudflare A record -> 130.210.110.184).
 # Caddy gets a free Let's Encrypt certificate automatically and proxies WebSocket traffic.
-ludo.example.duckdns.org {
+# Cloudflare proxy (orange cloud) must use SSL/TLS mode "Full (strict)" after the cert is issued.
+api.kptyagi.store {
     reverse_proxy 127.0.0.1:8080
 }

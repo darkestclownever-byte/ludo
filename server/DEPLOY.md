@@ -5,8 +5,13 @@ Clients connect with `wss://<your-domain>` (port 443). The Node server listens o
 127.0.0.1:8080; Caddy is the public entry point.
 
 ## 0. Domain (needed for wss://)
-Create a free subdomain at duckdns.org, point its A record to `130.210.110.184`.
-Example: `ludo-friendzzz.duckdns.org`.
+Domain: **`api.kptyagi.store`**.
+Cloudflare DNS: an **A record** `api` -> `130.210.110.184`.
+
+Cloudflare proxy (orange cloud) is fine and supports WebSockets on port 443. Use this order:
+1. Set the record to **DNS only** (grey cloud) first, so Let's Encrypt can reach the VM directly (step 6).
+2. Once Caddy shows the certificate was issued (step 7), switch the record to **Proxied** (orange).
+3. In Cloudflare: SSL/TLS > Overview > set mode to **Full (strict)**. Do not use "Flexible" (it causes errors with this setup).
 
 ## 1. Open ports (two places)
 1. **Oracle console:** VCN > Security List (default) > Add Ingress Rules:
@@ -62,7 +67,7 @@ curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --d
 curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
 sudo apt-get update && sudo apt-get install -y caddy
 ```
-Edit `/opt/ludo-server/deploy/Caddyfile` with your domain, then:
+The Caddyfile already uses `api.kptyagi.store`. Then:
 ```bash
 sudo cp /opt/ludo-server/deploy/Caddyfile /etc/caddy/Caddyfile
 sudo systemctl reload caddy
@@ -71,9 +76,9 @@ sudo systemctl reload caddy
 ## 7. Verify
 From your computer:
 ```bash
-curl -I https://<your-domain>          # should not show a TLS error
+curl -I https://api.kptyagi.store     # should return an HTTP response, no TLS error
 ```
-Or in the app later, connect to `wss://<your-domain>`. Server replies with `{"type":"welcome",...}`.
+Or in the app later, connect to `wss://api.kptyagi.store`. Server replies with `{"type":"welcome",...}`.
 
 ## Operations
 - Update: copy new files to `/opt/ludo-server`, run `sudo systemctl restart ludo-server`.
