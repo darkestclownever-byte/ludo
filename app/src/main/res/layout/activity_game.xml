@@ -183,6 +183,7 @@
 
                         <TextView
                             android:id="@+id/tv_banner_subtitle"
+                    android:visibility="gone"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
@@ -220,6 +221,7 @@
                 <!-- 2. Recent Rolls & Leader Strip -->
                 <LinearLayout
                     android:id="@+id/panel_recent_rolls"
+                    android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
@@ -267,7 +269,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="5dp">
+                    android:layout_marginTop="28dp">
 
                     <com.kptyagi.ludo.ui.LudoBoardView
                         android:id="@+id/board_view"
@@ -312,6 +314,7 @@
 
                         <TextView
                             android:id="@+id/tv_active_hint"
+                    android:visibility="gone"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
@@ -601,6 +604,7 @@
                 <!-- 7. Live Match Feed & Active Rules (expands to fill remaining screen height) -->
                 <LinearLayout
                     android:id="@+id/panel_feed"
+                    android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
