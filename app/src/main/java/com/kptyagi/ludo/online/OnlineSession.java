@@ -63,7 +63,8 @@ public final class OnlineSession {
                 game.onMessage(msg);
                 return;
             }
-            if ("roll".equals(type) || "move".equals(type) || "player_left".equals(type)) {
+            if ("roll".equals(type) || "move".equals(type) || "player_left".equals(type)
+                    || "abort_scheduled".equals(type) || "match_aborted".equals(type)) {
                 synchronized (pendingGame) {
                     pendingGame.add(msg);
                 }

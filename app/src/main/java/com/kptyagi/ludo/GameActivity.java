@@ -185,6 +185,9 @@ public class GameActivity extends AppCompatActivity {
     /** Remote roll/move messages waiting until the local board is idle. */
     private final ArrayDeque<JSONObject> remoteQueue = new ArrayDeque<>();
     private boolean drainScheduled = false;
+    /** Set when the server ends the match because a player left. */
+    private boolean aborted = false;
+    private AlertDialog abortDialog;
     private final OnlineSession.Sink gameSink = new OnlineSession.Sink() {
         @Override
         public void onConnected() {
@@ -870,7 +873,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void performRoll() {
-        if (gameState == null || gameState.phase != GamePhase.AWAITING_ROLL || busy) return;
+        if (gameState == null || gameState.phase != GamePhase.AWAITING_ROLL || busy || aborted) return;
         if (!isMyTurn()) {
             showNotYourTurn();
             return;
@@ -979,7 +982,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void performMove(String tokenId) {
-        if (gameState == null || gameState.phase != GamePhase.AWAITING_MOVE || busy) return;
+        if (gameState == null || gameState.phase != GamePhase.AWAITING_MOVE || busy || aborted) return;
         if (!gameState.legalTokenIds.contains(tokenId)) return;
         if (!isMyTurn()) {
             showNotYourTurn();
@@ -1059,6 +1062,7 @@ public class GameActivity extends AppCompatActivity {
             busy = false;
 
             if (res.gameOver) {
+                if (online) sendOnline("game_over", new JSONObject());
                 handler.removeCallbacks(timerRunnable);
                 storage.clearSavedGame();
                 storage.recordFinishedGame(gameState);
@@ -1149,8 +1153,11 @@ public class GameActivity extends AppCompatActivity {
                 remoteQueue.add(msg);
                 scheduleDrain(0);
                 break;
-            case "player_left":
-                showToast("An opponent left the match", 0xEB2B1D12, 2600L);
+            case "abort_scheduled":
+                showAbortScheduled();
+                break;
+            case "match_aborted":
+                showMatchAborted(msg.optInt("winnerId", -1) == OnlineSession.myId());
                 break;
             case "error":
                 showToast("Online: " + msg.optString("message"), 0xEEB91C1C, 2600L);
@@ -1158,6 +1165,33 @@ public class GameActivity extends AppCompatActivity {
             default:
                 break;
         }
+    }
+
+    private void showAbortScheduled() {
+        if (aborted || abortDialog != null) return;
+        abortDialog = new AlertDialog.Builder(this)
+                .setTitle("Opponent left")
+                .setMessage("The match will end automatically in 1 minute.")
+                .setCancelable(false)
+                .setPositiveButton("OK", null)
+                .show();
+    }
+
+    private void showMatchAborted(boolean won) {
+        aborted = true;
+        if (abortDialog != null) {
+            abortDialog.dismiss();
+            abortDialog = null;
+        }
+        handler.removeCallbacksAndMessages(null);
+        new AlertDialog.Builder(this)
+                .setTitle(won ? "You win!" : "Match ended")
+                .setMessage(won
+                        ? "Your opponent left and did not come back within 1 minute."
+                        : "The match was aborted.")
+                .setCancelable(false)
+                .setPositiveButton("OK", (d, w) -> finish())
+                .show();
     }
 
     private void scheduleDrain(long delayMs) {
@@ -1181,7 +1215,7 @@ public class GameActivity extends AppCompatActivity {
 
     /** Applies a roll or move from another phone, only if it comes from the active seat. */
     private void handleRemote(JSONObject msg) {
-        if (gameState == null || gameState.phase == GamePhase.FINISHED) return;
+        if (aborted || gameState == null || gameState.phase == GamePhase.FINISHED) return;
         PlayerColor from = seatColor.get(msg.optInt("from", -1));
         JSONObject payload = msg.optJSONObject("payload");
         if (from == null || payload == null) return;
