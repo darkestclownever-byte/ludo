@@ -144,8 +144,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingHorizontal="6dp"
-                android:paddingBottom="8dp">
+                android:paddingHorizontal="10dp"
+                android:paddingBottom="16dp">
 
                 <!-- 1. Active Turn Status Ribbon -->
                 <LinearLayout
@@ -282,7 +282,7 @@
                     android:id="@+id/panel_controls"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="10dp"
                     android:background="@drawable/bg_card_daylight"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -349,7 +349,7 @@
                     android:id="@+id/panel_scorecard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="10dp"
                     android:orientation="horizontal">
 
                     <LinearLayout
@@ -490,7 +490,7 @@
                     android:id="@+id/panel_match_stats"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="10dp"
                     android:background="@drawable/bg_card_daylight"
                     android:orientation="horizontal"
                     android:paddingHorizontal="6dp"
@@ -607,7 +607,7 @@
                     android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="10dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_card_daylight"
                     android:minHeight="104dp"
