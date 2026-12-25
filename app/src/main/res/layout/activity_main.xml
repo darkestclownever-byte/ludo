@@ -91,6 +91,20 @@
             android:textSize="17sp"
             android:textStyle="bold" />
 
+        <!-- Sign out: returns to the login screen -->
+        <Button
+            android:id="@+id/btn_sign_out"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_luxury_chip"
+            android:minHeight="48dp"
+            android:text="@string/sign_out"
+            android:textAllCaps="false"
+            android:textColor="@color/gold_1"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
         <!-- Resume saved game banner -->
         <LinearLayout
             android:id="@+id/banner_resume"

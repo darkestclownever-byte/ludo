@@ -20,6 +20,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.splashscreen.SplashScreen;
 
+import com.kptyagi.ludo.auth.AuthManager;
 import com.kptyagi.ludo.game.GameTypes;
 import com.kptyagi.ludo.game.GameTypes.AIDifficulty;
 import com.kptyagi.ludo.game.GameTypes.BoardMode;
@@ -119,6 +120,14 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.btn_online_battle).setOnClickListener(v ->
                 startActivity(new Intent(this, LobbyActivity.class)));
+
+        findViewById(R.id.btn_sign_out).setOnClickListener(v -> {
+            new AuthManager(this).signOut();
+            Intent login = new Intent(this, LoginActivity.class);
+            login.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(login);
+            finish();
+        });
 
         findViewById(R.id.btn_setup_guide).setOnClickListener(v ->
                 DialogHelper.showGuideDialog(this, prefs, storage.loadStats(), new DialogHelper.SettingsCallback() {
