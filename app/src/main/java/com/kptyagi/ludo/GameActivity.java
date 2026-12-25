@@ -37,6 +37,7 @@ import com.kptyagi.ludo.game.LudoBoard;
 import com.kptyagi.ludo.game.LudoEngine;
 import com.kptyagi.ludo.game.SoundManager;
 import com.kptyagi.ludo.game.StorageManager;
+import com.kptyagi.ludo.online.OnlineSession;
 import com.kptyagi.ludo.ui.ConfettiView;
 import com.kptyagi.ludo.ui.DialogHelper;
 import com.kptyagi.ludo.ui.DiceView;
@@ -49,8 +50,13 @@ import android.app.AlertDialog;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -65,6 +71,8 @@ import java.util.regex.Pattern;
 public class GameActivity extends AppCompatActivity {
 
     public static final String EXTRA_RESUME = "extra_resume";
+    /** Set by LobbyActivity when a server-matched online game starts. */
+    public static final String EXTRA_ONLINE = "extra_online";
     private static final int MAX_RECENT_ROLLS = 8;
     private static final int MAX_FEED_ROWS = 6;
     private static final Pattern ROLL_PATTERN = Pattern.compile("rolled ([1-6])");
@@ -168,6 +176,34 @@ public class GameActivity extends AppCompatActivity {
     private LinearLayout llFeedEntries;
 
     private boolean rolling = false;
+
+    // ---- online match state -------------------------------------------------
+    private boolean online = false;
+    private PlayerColor myColor = null;
+    /** Server player id -> seat color for this match. */
+    private final Map<Integer, PlayerColor> seatColor = new HashMap<>();
+    /** Remote roll/move messages waiting until the local board is idle. */
+    private final ArrayDeque<JSONObject> remoteQueue = new ArrayDeque<>();
+    private boolean drainScheduled = false;
+    private final OnlineSession.Sink gameSink = new OnlineSession.Sink() {
+        @Override
+        public void onConnected() {
+        }
+
+        @Override
+        public void onMessage(JSONObject msg) {
+            runOnUiThread(() -> handleOnlineMessage(msg));
+        }
+
+        @Override
+        public void onDisconnected(String reason) {
+            runOnUiThread(() -> {
+                if (online && !isFinishing()) {
+                    showToast("Connection lost. Match paused.", 0xEEB91C1C, 3000L);
+                }
+            });
+        }
+    };
     private boolean animating = false;
     private boolean busy = false;
     private int lastDisplayedDice = 6;
@@ -185,16 +221,25 @@ public class GameActivity extends AppCompatActivity {
 
         bindViews();
 
+        online = getIntent().getBooleanExtra(EXTRA_ONLINE, false);
         boolean resume = getIntent().getBooleanExtra(EXTRA_RESUME, false);
-        GameState loaded = resume ? storage.loadSavedGame() : null;
-        if (loaded != null) {
+        GameState loaded = (resume && !online) ? storage.loadSavedGame() : null;
+        if (online) {
+            gameState = buildOnlineGame();
+            if (gameState == null) {
+                finish();
+                return;
+            }
+            OnlineSession.attachGame(gameSink);
+        } else if (loaded != null) {
             gameState = loaded;
             lastDisplayedDice = loaded.diceValue != null ? loaded.diceValue : 6;
             seedHistoryFromLog(loaded);
         } else {
             gameState = LudoEngine.createGame(storage.loadSetupPlayers(), storage.loadSetupRules());
-            storage.saveGame(gameState);
+            persistGame();
         }
+        lastDisplayedDice = gameState.diceValue != null ? gameState.diceValue : 6;
 
         applyTheme();
         initVoiceChat();
@@ -206,7 +251,7 @@ public class GameActivity extends AppCompatActivity {
     private void initVoiceChat() {
         if (voiceOverlay != null) voiceOverlay.detach();
         java.util.List<PlayerColor> colors = new java.util.ArrayList<>();
-        PlayerColor local = null;
+        PlayerColor local = online ? myColor : null;
         for (com.kptyagi.ludo.game.GameTypes.PlayerState ps : gameState.players) {
             colors.add(ps.color);
             if (local == null && ps.kind == PlayerKind.HUMAN) local = ps.color;
@@ -246,7 +291,7 @@ public class GameActivity extends AppCompatActivity {
         super.onPause();
         handler.removeCallbacks(timerRunnable);
         if (gameState != null && gameState.phase != GamePhase.FINISHED) {
-            storage.saveGame(gameState);
+            persistGame();
         }
     }
 
@@ -254,6 +299,10 @@ public class GameActivity extends AppCompatActivity {
     protected void onDestroy() {
         super.onDestroy();
         handler.removeCallbacksAndMessages(null);
+        if (online) {
+            OnlineSession.detachGame(gameSink);
+            if (isFinishing()) OnlineSession.endMatch();
+        }
         sound.release();
         if (voiceOverlay != null) voiceOverlay.detach();
     }
@@ -359,12 +408,18 @@ public class GameActivity extends AppCompatActivity {
                     }
                 }));
 
-        findViewById(R.id.btn_restart).setOnClickListener(v -> new AlertDialog.Builder(this)
+        findViewById(R.id.btn_restart).setOnClickListener(v -> {
+            if (online) {
+                showToast("Restart is not available in online matches", 0xEB2B1D12, 1600L);
+                return;
+            }
+            new AlertDialog.Builder(this)
                 .setTitle("Restart Match?")
                 .setMessage("Start a fresh match with the same players and rules?")
                 .setPositiveButton("Restart", (d, w) -> restartMatch())
                 .setNegativeButton("Cancel", null)
-                .show());
+                .show();
+        });
 
         findViewById(R.id.btn_home).setOnClickListener(v -> finish());
     }
@@ -409,7 +464,7 @@ public class GameActivity extends AppCompatActivity {
         busy = false;
         lastDisplayedDice = 6;
         gameState = LudoEngine.createGame(storage.loadSetupPlayers(), storage.loadSetupRules());
-        storage.saveGame(gameState);
+        persistGame();
         renderAll();
         handler.postDelayed(timerRunnable, 1000L);
         scheduleAIIfNeeded();
@@ -816,12 +871,29 @@ public class GameActivity extends AppCompatActivity {
 
     private void performRoll() {
         if (gameState == null || gameState.phase != GamePhase.AWAITING_ROLL || busy) return;
+        if (!isMyTurn()) {
+            showNotYourTurn();
+            return;
+        }
+        int rolled = LudoEngine.rollFairDie();
+        if (online) {
+            JSONObject payload = new JSONObject();
+            try {
+                payload.put("dice", rolled);
+            } catch (Exception ignored) {
+            }
+            sendOnline("roll", payload);
+        }
+        startRoll(rolled);
+    }
+
+    /** Runs the dice tumble and applies the roll. Used locally and for remote rolls. */
+    private void startRoll(final int rolled) {
         busy = true;
         rolling = true;
         sound.playDiceRoll();
         renderAll();
 
-        final int rolled = LudoEngine.rollFairDie();
         float speed = prefs.fastAnimations ? 0.52f : 1f;
         long tumbleMs = Math.round(580 * speed);
 
@@ -850,7 +922,7 @@ public class GameActivity extends AppCompatActivity {
                 sound.playTripleSix();
                 showToast("Three 6s in a row — turn forfeited!", 0xEEB91C1C, 2200L);
                 gameState = res.state;
-                storage.saveGame(gameState);
+                persistGame();
                 renderAll();
                 handler.postDelayed(() -> {
                     busy = false;
@@ -865,7 +937,7 @@ public class GameActivity extends AppCompatActivity {
                 renderAll();
                 handler.postDelayed(() -> {
                     gameState = res.state;
-                    storage.saveGame(gameState);
+                    persistGame();
                     busy = false;
                     renderAll();
                     scheduleAIIfNeeded();
@@ -874,7 +946,7 @@ public class GameActivity extends AppCompatActivity {
             }
 
             gameState = res.state;
-            storage.saveGame(gameState);
+            persistGame();
             busy = false;
             renderAll();
 
@@ -909,7 +981,22 @@ public class GameActivity extends AppCompatActivity {
     private void performMove(String tokenId) {
         if (gameState == null || gameState.phase != GamePhase.AWAITING_MOVE || busy) return;
         if (!gameState.legalTokenIds.contains(tokenId)) return;
+        if (!isMyTurn()) {
+            showNotYourTurn();
+            return;
+        }
+        if (online) {
+            JSONObject payload = new JSONObject();
+            try {
+                payload.put("tokenId", tokenId);
+            } catch (Exception ignored) {
+            }
+            sendOnline("move", payload);
+        }
+        applyMoveLocal(tokenId);
+    }
 
+    private void applyMoveLocal(String tokenId) {
         busy = true;
         animating = true;
 
@@ -985,11 +1072,132 @@ public class GameActivity extends AppCompatActivity {
                     sound.playVictory();
                     confettiView.launch();
                 }
-                storage.saveGame(gameState);
+                persistGame();
                 renderAll();
                 scheduleAIIfNeeded();
             }
         }, Math.round(res.capturedTokens.isEmpty() ? 60 * speed : 220 * speed));
+    }
+
+    // ---- online match helpers ------------------------------------------------
+
+    /** Builds the shared starting state from the server roster. Same input on every phone. */
+    private GameState buildOnlineGame() {
+        JSONArray seats = OnlineSession.matchPlayers();
+        if (!OnlineSession.inMatch() || seats == null) return null;
+        int count = seats.length();
+        if (count != 2 && count != 4) return null;
+        // 2 players sit opposite (Red vs Gold), matching the local 2-player preset.
+        PlayerColor[] colors = count == 2
+                ? new PlayerColor[]{PlayerColor.RED, PlayerColor.YELLOW}
+                : PlayerColor.ORDER;
+
+        List<GameTypes.PlayerConfig> configs = new ArrayList<>();
+        seatColor.clear();
+        myColor = null;
+        for (int i = 0; i < count; i++) {
+            JSONObject seat = seats.optJSONObject(i);
+            if (seat == null) return null;
+            int id = seat.optInt("id", -1);
+            String name = seat.optString("name", "Player");
+            PlayerColor color = colors[i];
+            seatColor.put(id, color);
+            if (id == OnlineSession.myId()) myColor = color;
+            configs.add(new GameTypes.PlayerConfig(color, name, PlayerKind.HUMAN,
+                    GameTypes.AIDifficulty.MEDIUM, true));
+        }
+        if (myColor == null) return null;
+
+        GameTypes.GameRules rules = new GameTypes.GameRules();
+        rules.mode = "quick".equals(OnlineSession.matchMode()) ? BoardMode.QUICK : BoardMode.CLASSIC;
+        GameState state = LudoEngine.createGame(configs, rules);
+        state.id = "online-" + OnlineSession.matchCode();
+        return state;
+    }
+
+    private boolean isMyTurn() {
+        if (!online) return true;
+        if (gameState == null || myColor == null) return false;
+        return LudoEngine.getActivePlayer(gameState).color == myColor;
+    }
+
+    private void showNotYourTurn() {
+        if (gameState == null) return;
+        PlayerState active = LudoEngine.getActivePlayer(gameState);
+        showToast("Wait for " + active.name + "'s turn", 0xEB2B1D12, 1200L);
+    }
+
+    private void sendOnline(String type, JSONObject payload) {
+        JSONObject m = new JSONObject();
+        try {
+            m.put("type", type);
+            m.put("payload", payload);
+        } catch (Exception ignored) {
+        }
+        OnlineSession.send(m);
+    }
+
+    private void persistGame() {
+        if (!online) storage.saveGame(gameState);
+    }
+
+    private void handleOnlineMessage(JSONObject msg) {
+        if (isFinishing()) return;
+        switch (msg.optString("type")) {
+            case "roll":
+            case "move":
+                remoteQueue.add(msg);
+                scheduleDrain(0);
+                break;
+            case "player_left":
+                showToast("An opponent left the match", 0xEB2B1D12, 2600L);
+                break;
+            case "error":
+                showToast("Online: " + msg.optString("message"), 0xEEB91C1C, 2600L);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void scheduleDrain(long delayMs) {
+        if (drainScheduled) return;
+        drainScheduled = true;
+        handler.postDelayed(() -> {
+            drainScheduled = false;
+            drainRemote();
+        }, delayMs);
+    }
+
+    private void drainRemote() {
+        if (remoteQueue.isEmpty()) return;
+        if (busy || rolling || animating) {
+            scheduleDrain(60);
+            return;
+        }
+        handleRemote(remoteQueue.poll());
+        if (!remoteQueue.isEmpty()) scheduleDrain(60);
+    }
+
+    /** Applies a roll or move from another phone, only if it comes from the active seat. */
+    private void handleRemote(JSONObject msg) {
+        if (gameState == null || gameState.phase == GamePhase.FINISHED) return;
+        PlayerColor from = seatColor.get(msg.optInt("from", -1));
+        JSONObject payload = msg.optJSONObject("payload");
+        if (from == null || payload == null) return;
+        if (LudoEngine.getActivePlayer(gameState).color != from) return;
+
+        if ("roll".equals(msg.optString("type"))) {
+            if (gameState.phase != GamePhase.AWAITING_ROLL) return;
+            int dice = payload.optInt("dice", 0);
+            if (dice < 1 || dice > 6) return;
+            startRoll(dice);
+        } else if ("move".equals(msg.optString("type"))) {
+            if (gameState.phase != GamePhase.AWAITING_MOVE) return;
+            String tokenId = payload.optString("tokenId", "");
+            if (!gameState.legalTokenIds.contains(tokenId)) return;
+            applyMoveLocal(tokenId);
+        }
     }
 
     private void scheduleAIIfNeeded() {
