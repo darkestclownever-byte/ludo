@@ -1,0 +1,23 @@
+[Unit]
+Description=Ludo with friendzzz online server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ludo
+Group=ludo
+WorkingDirectory=/opt/ludo-server
+ExecStart=/usr/bin/env node server.js
+Environment=PORT=8080
+Environment=HOST=127.0.0.1
+Environment=NODE_ENV=production
+Restart=always
+RestartSec=3
+# Keep memory bounded on the 1 GB Oracle Always Free VM.
+MemoryMax=300M
+NoNewPrivileges=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

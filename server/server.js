@@ -1,0 +1,229 @@
+'use strict';
+// Ludo with friendzzz: online room, quick match and relay server.
+// Plain WebSocket with JSON messages. Put Caddy (or another TLS proxy) in front for wss://.
+
+const { WebSocketServer } = require('ws');
+const crypto = require('crypto');
+
+const PORT = parseInt(process.env.PORT || '8080', 10);
+const HOST = process.env.HOST || '127.0.0.1';
+const MAX_MSG_BYTES = 16 * 1024;
+const MAX_ROOMS = 500;
+const ROOM_IDLE_MS = 30 * 60 * 1000;
+const HEARTBEAT_MS = 30 * 1000;
+const MODE_SIZE = { '1v1': 2, '2v2': 4, '4p': 4, quick: 2 };
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+const rooms = new Map();   // code -> room { code, mode, size, members[], lastActive, started }
+const queues = new Map();  // mode -> [client]
+let nextId = 1;
+
+function genCode() {
+  let code;
+  do {
+    code = '';
+    const bytes = crypto.randomBytes(6);
+    for (let i = 0; i < 6; i++) code += CODE_CHARS[bytes[i] % CODE_CHARS.length];
+  } while (rooms.has(code));
+  return code;
+}
+
+function send(client, obj) {
+  if (client.ws.readyState === client.ws.OPEN) client.ws.send(JSON.stringify(obj));
+}
+
+function roomPlayers(room) {
+  return room.members.map((m) => ({ id: m.id, name: m.name }));
+}
+
+function broadcast(room, obj, exceptId = null) {
+  for (const m of room.members) {
+    if (m.id !== exceptId) send(m, obj);
+  }
+}
+
+function sanitizeName(raw) {
+  const s = String(raw || '').replace(/[\u0000-\u001f]/g, '').trim();
+  return (s || 'Player').slice(0, 20);
+}
+
+function sanitizeMode(raw) {
+  return Object.prototype.hasOwnProperty.call(MODE_SIZE, raw) ? raw : null;
+}
+
+function addToRoom(client, room) {
+  room.members.push(client);
+  client.roomCode = room.code;
+  room.lastActive = Date.now();
+}
+
+function leaveRoom(client) {
+  const room = client.roomCode ? rooms.get(client.roomCode) : null;
+  client.roomCode = null;
+  if (!room) return;
+  room.members = room.members.filter((m) => m.id !== client.id);
+  if (room.members.length === 0) {
+    rooms.delete(room.code);
+  } else {
+    broadcast(room, { type: 'player_left', id: client.id });
+    room.lastActive = Date.now();
+  }
+}
+
+function removeFromQueues(client) {
+  for (const q of queues.values()) {
+    const i = q.indexOf(client);
+    if (i >= 0) q.splice(i, 1);
+  }
+}
+
+function maybeStart(room) {
+  if (!room.started && room.members.length === room.size) {
+    room.started = true;
+    broadcast(room, {
+      type: 'match_start',
+      code: room.code,
+      mode: room.mode,
+      players: roomPlayers(room),
+    });
+  }
+}
+
+function createRoom(client, mode) {
+  if (rooms.size >= MAX_ROOMS) return send(client, { type: 'error', message: 'server_busy' });
+  leaveRoom(client);
+  const room = { code: genCode(), mode, size: MODE_SIZE[mode], members: [], lastActive: Date.now(), started: false };
+  rooms.set(room.code, room);
+  addToRoom(client, room);
+  send(client, { type: 'room_created', code: room.code, mode, players: roomPlayers(room) });
+}
+
+function joinRoom(client, code) {
+  const room = rooms.get(String(code || '').toUpperCase());
+  if (!room) return send(client, { type: 'error', message: 'room_not_found' });
+  if (room.started) return send(client, { type: 'error', message: 'room_started' });
+  if (room.members.length >= room.size) return send(client, { type: 'error', message: 'room_full' });
+  leaveRoom(client);
+  addToRoom(client, room);
+  send(client, { type: 'room_joined', code: room.code, mode: room.mode, players: roomPlayers(room) });
+  broadcast(room, { type: 'player_joined', id: client.id, name: client.name }, client.id);
+  maybeStart(room);
+}
+
+function findMatch(client, mode) {
+  leaveRoom(client);
+  removeFromQueues(client);
+  if (!queues.has(mode)) queues.set(mode, []);
+  const q = queues.get(mode);
+  q.push(client);
+  send(client, { type: 'searching', mode });
+
+  const need = MODE_SIZE[mode];
+  if (q.length >= need) {
+    if (rooms.size >= MAX_ROOMS) {
+      for (const c of q.splice(0, need)) send(c, { type: 'error', message: 'server_busy' });
+      return;
+    }
+    const group = q.splice(0, need);
+    const room = { code: genCode(), mode, size: need, members: [], lastActive: Date.now(), started: false };
+    rooms.set(room.code, room);
+    for (const c of group) addToRoom(c, room);
+    for (const c of group) {
+      send(c, { type: 'room_joined', code: room.code, mode, players: roomPlayers(room) });
+    }
+    maybeStart(room);
+  }
+}
+
+function relay(client, type, payload) {
+  const room = client.roomCode ? rooms.get(client.roomCode) : null;
+  if (!room || !room.started) return send(client, { type: 'error', message: 'not_in_started_room' });
+  room.lastActive = Date.now();
+  broadcast(room, { type, from: client.id, payload }, client.id);
+}
+
+const wss = new WebSocketServer({ port: PORT, host: HOST, maxPayload: MAX_MSG_BYTES });
+
+wss.on('connection', (ws) => {
+  const client = { id: nextId++, ws, name: 'Player', roomCode: null };
+  ws.isAlive = true;
+  send(client, { type: 'welcome', id: client.id });
+
+  ws.on('pong', () => { ws.isAlive = true; });
+
+  ws.on('message', (data) => {
+    let msg;
+    try {
+      msg = JSON.parse(data.toString());
+    } catch (e) {
+      return send(client, { type: 'error', message: 'bad_json' });
+    }
+    if (!msg || typeof msg.type !== 'string') return send(client, { type: 'error', message: 'bad_message' });
+
+    switch (msg.type) {
+      case 'hello':
+        client.name = sanitizeName(msg.name);
+        return send(client, { type: 'hello_ok', name: client.name });
+      case 'create_room': {
+        const mode = sanitizeMode(msg.mode);
+        if (!mode) return send(client, { type: 'error', message: 'bad_mode' });
+        return createRoom(client, mode);
+      }
+      case 'join_room':
+        return joinRoom(client, msg.code);
+      case 'find_match': {
+        const mode = sanitizeMode(msg.mode);
+        if (!mode) return send(client, { type: 'error', message: 'bad_mode' });
+        return findMatch(client, mode);
+      }
+      case 'cancel_search':
+        removeFromQueues(client);
+        return send(client, { type: 'search_cancelled' });
+      case 'leave_room':
+        leaveRoom(client);
+        return send(client, { type: 'left_room' });
+      case 'move':
+      case 'roll':
+        return relay(client, msg.type, msg.payload === undefined ? null : msg.payload);
+      case 'chat': {
+        const text = String(msg.text || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 200);
+        if (!text) return undefined;
+        return relay(client, 'chat', { name: client.name, text });
+      }
+      default:
+        return send(client, { type: 'error', message: 'unknown_type' });
+    }
+  });
+
+  ws.on('close', () => {
+    removeFromQueues(client);
+    leaveRoom(client);
+  });
+});
+
+// Heartbeat: terminate sockets that did not answer the previous ping.
+setInterval(() => {
+  wss.clients.forEach((ws) => {
+    if (ws.isAlive === false) return ws.terminate();
+    ws.isAlive = false;
+    ws.ping();
+  });
+}, HEARTBEAT_MS);
+
+// Expire idle rooms.
+setInterval(() => {
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    if (now - room.lastActive > ROOM_IDLE_MS) {
+      broadcast(room, { type: 'room_expired', code: room.code });
+      for (const m of room.members) m.roomCode = null;
+      rooms.delete(room.code);
+    }
+  }
+}, 60 * 1000);
+
+wss.on('listening', () => {
+  console.log(`Ludo server listening on ${HOST}:${PORT}`);
+});
+
+module.exports = { wss };
