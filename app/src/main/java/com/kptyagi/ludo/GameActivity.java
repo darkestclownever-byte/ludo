@@ -36,6 +36,8 @@ import com.kptyagi.ludo.game.LudoAI;
 import com.kptyagi.ludo.game.LudoBoard;
 import com.kptyagi.ludo.game.LudoEngine;
 import com.kptyagi.ludo.game.SoundManager;
+import com.google.android.gms.ads.AdView;
+import com.kptyagi.ludo.ads.AdManager;
 import com.kptyagi.ludo.game.StorageManager;
 import com.kptyagi.ludo.online.OnlineSession;
 import com.kptyagi.ludo.ui.ConfettiView;
@@ -179,6 +181,7 @@ public class GameActivity extends AppCompatActivity {
 
     // ---- online match state -------------------------------------------------
     private boolean online = false;
+    private AdView adBanner;
     private PlayerColor myColor = null;
     /** Server player id -> seat color for this match. */
     private final Map<Integer, PlayerColor> seatColor = new HashMap<>();
@@ -246,6 +249,11 @@ public class GameActivity extends AppCompatActivity {
 
         applyTheme();
         initVoiceChat();
+
+        adBanner = findViewById(R.id.ad_banner);
+        AdManager.init(this);
+        AdManager.loadBanner(adBanner);
+        AdManager.preloadInterstitial(this);
         renderAll();
         scheduleAIIfNeeded();
     }
@@ -282,6 +290,7 @@ public class GameActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (adBanner != null) adBanner.resume();
         handler.removeCallbacks(timerRunnable);
         if (gameState != null && gameState.phase != GamePhase.FINISHED) {
             updateHeaderTimer();
@@ -292,6 +301,7 @@ public class GameActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (adBanner != null) adBanner.pause();
         handler.removeCallbacks(timerRunnable);
         if (gameState != null && gameState.phase != GamePhase.FINISHED) {
             persistGame();
@@ -301,6 +311,7 @@ public class GameActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (adBanner != null) adBanner.destroy();
         handler.removeCallbacksAndMessages(null);
         if (online) {
             OnlineSession.detachGame(gameSink);
@@ -1069,7 +1080,10 @@ public class GameActivity extends AppCompatActivity {
                 sound.playVictory();
                 confettiView.launch();
                 renderAll();
-                handler.postDelayed(this::showStandings, 300L);
+                // Full-screen ad between matches, then standings. Skipped if no ad is ready.
+                handler.postDelayed(() -> {
+                    if (!AdManager.showInterstitial(this, this::showStandings)) showStandings();
+                }, 300L);
             } else {
                 if (res.playerWonRank != null && res.playerWonRank == 1) {
                     storage.recordFinishedGame(gameState);
