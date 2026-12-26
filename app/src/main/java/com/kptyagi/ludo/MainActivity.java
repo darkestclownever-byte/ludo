@@ -20,6 +20,8 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.splashscreen.SplashScreen;
 
+import com.google.android.gms.ads.AdView;
+import com.kptyagi.ludo.ads.AdManager;
 import com.kptyagi.ludo.auth.AuthManager;
 import com.kptyagi.ludo.game.GameTypes;
 import com.kptyagi.ludo.game.GameTypes.AIDifficulty;
@@ -40,6 +42,7 @@ import java.util.List;
  * Setup & Launcher activity for Ludo with friendzzz.
  */
 public class MainActivity extends AppCompatActivity {
+    private AdView adBanner;
 
     private StorageManager storage;
     private List<PlayerConfig> players;
@@ -80,11 +83,28 @@ public class MainActivity extends AppCompatActivity {
         rebuildPlayerRows();
         applyTheme();
         refreshResumeBanner();
+
+        adBanner = findViewById(R.id.ad_banner);
+        AdManager.init(this);
+        AdManager.loadBanner(adBanner);
+    }
+
+    @Override
+    protected void onPause() {
+        if (adBanner != null) adBanner.pause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (adBanner != null) adBanner.destroy();
+        super.onDestroy();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (adBanner != null) adBanner.resume();
         prefs = storage.loadPreferences();
         applyTheme();
         refreshResumeBanner();
