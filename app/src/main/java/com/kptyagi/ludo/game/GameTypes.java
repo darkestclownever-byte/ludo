@@ -25,6 +25,19 @@ public final class GameTypes {
 
         public static final PlayerColor[] ORDER = {RED, GREEN, YELLOW, BLUE};
 
+        /**
+         * The house across the board's diagonal (board corners: Red top-left, Green top-right,
+         * Yellow bottom-left, Blue bottom-right). 2-player games may only use opposite houses.
+         */
+        public PlayerColor opposite() {
+            switch (this) {
+                case RED: return BLUE;
+                case BLUE: return RED;
+                case GREEN: return YELLOW;
+                default: return GREEN;
+            }
+        }
+
         public static PlayerColor fromId(String id) {
             for (PlayerColor c : values()) {
                 if (c.id.equals(id)) return c;

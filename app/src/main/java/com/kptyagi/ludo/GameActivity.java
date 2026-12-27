@@ -118,10 +118,19 @@ public class GameActivity extends AppCompatActivity {
     private VoiceOverlayController voiceOverlay;
     private VoiceRtc voiceRtc; // live WebRTC audio between online phones
     private final java.util.Map<PlayerColor, com.kptyagi.ludo.ui.DiceView> seatDice = new java.util.EnumMap<>(PlayerColor.class);
+    private boolean voiceStartPending = false; // waiting for the mic permission answer before voice starts
     private final ActivityResultLauncher<String> micPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
                 voiceChat.setMicPermissionGranted(granted);
-                if (granted) {
+                if (voiceStartPending) {
+                    // Voice starts only after the answer, so the audio device is created with the permission known.
+                    voiceStartPending = false;
+                    startVoiceRtc();
+                    if (!granted) {
+                        android.widget.Toast.makeText(this, R.string.mic_permission_denied,
+                                android.widget.Toast.LENGTH_LONG).show();
+                    }
+                } else if (granted) {
                     voiceChat.toggleMic();
                 } else {
                     android.widget.Toast.makeText(this, R.string.mic_permission_denied,
@@ -314,8 +323,20 @@ public class GameActivity extends AppCompatActivity {
                 OnlineSession.send(m);
             });
             voiceChat.setTransport(voiceRtc);
-            voiceRtc.start(seatColor, OnlineSession.myId());
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                voiceChat.setMicPermissionGranted(true);
+                startVoiceRtc();
+            } else {
+                // Ask once when the match opens; listening still works if the player says no.
+                voiceStartPending = true;
+                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO);
+            }
         }
+    }
+
+    private void startVoiceRtc() {
+        if (voiceRtc != null) voiceRtc.start(seatColor, OnlineSession.myId());
     }
 
     private void requestMicPermissionThenToggle() {
@@ -1203,9 +1224,9 @@ public class GameActivity extends AppCompatActivity {
         if (!OnlineSession.inMatch() || seats == null) return null;
         int count = seats.length();
         if (count != 2 && count != 4) return null;
-        // 2 players sit opposite (Red vs Gold), matching the local 2-player preset.
+        // 2 players sit opposite (Red vs Blue), matching the local 2-player preset.
         PlayerColor[] colors = count == 2
-                ? new PlayerColor[]{PlayerColor.RED, PlayerColor.YELLOW}
+                ? new PlayerColor[]{PlayerColor.RED, PlayerColor.BLUE}
                 : PlayerColor.ORDER;
 
         List<GameTypes.PlayerConfig> configs = new ArrayList<>();

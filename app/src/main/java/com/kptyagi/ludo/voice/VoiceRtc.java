@@ -3,6 +3,7 @@ package com.kptyagi.ludo.voice;
 import android.content.Context;
 import android.media.AudioManager;
 import android.os.Handler;
+import android.util.Log;
 import android.os.Looper;
 
 import com.kptyagi.ludo.game.GameTypes.PlayerColor;
@@ -40,6 +41,7 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
         void send(int toPeerId, JSONObject payload);
     }
 
+    private static final String TAG = "LudoVoice";
     private static final String STUN_URL = "stun:stun.l.google.com:19302";
     private static boolean factoryInitialized = false;
 
@@ -93,6 +95,8 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
         audioManager.setSpeakerphoneOn(true);
         initFactory();
         if (factory == null) return;
+        // One local mic track for the whole match, created while the permission is known. Mic on/off only enables it.
+        if (voice.hasMicPermission()) ensureLocalTrack();
         // The other phone may not have opened its game screen yet, so each side announces itself.
         // The lower id always makes the offer once the other side answers the hello.
         for (int id : colorOf.keySet()) {
@@ -317,6 +321,7 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
         }
 
         public void onIceConnectionChange(PeerConnection.IceConnectionState state) {
+            Log.d(TAG, "peer " + peer.id + " ICE " + state);
         }
 
         public void onIceConnectionReceivingChange(boolean receiving) {
@@ -349,6 +354,7 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
 
         public void onTrack(RtpTransceiver transceiver) {
             MediaStreamTrack track = transceiver.getReceiver().track();
+            Log.d(TAG, "peer " + peer.id + " remote audio track");
             if (track instanceof AudioTrack) {
                 peer.remoteAudio = (AudioTrack) track;
                 peer.remoteAudio.setEnabled(speakerOn(peer.id));

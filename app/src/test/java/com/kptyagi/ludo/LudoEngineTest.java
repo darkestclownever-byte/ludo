@@ -35,8 +35,8 @@ public class LudoEngineTest {
         List<PlayerConfig> list = new ArrayList<>();
         list.add(new PlayerConfig(PlayerColor.RED, "Red", allHuman ? PlayerKind.HUMAN : PlayerKind.AI, AIDifficulty.HARD, true));
         list.add(new PlayerConfig(PlayerColor.GREEN, "Green", allHuman ? PlayerKind.HUMAN : PlayerKind.AI, AIDifficulty.MEDIUM, count >= 3));
-        list.add(new PlayerConfig(PlayerColor.YELLOW, "Yellow", allHuman ? PlayerKind.HUMAN : PlayerKind.AI, AIDifficulty.HARD, true));
-        list.add(new PlayerConfig(PlayerColor.BLUE, "Blue", allHuman ? PlayerKind.HUMAN : PlayerKind.AI, AIDifficulty.EASY, count >= 4));
+        list.add(new PlayerConfig(PlayerColor.YELLOW, "Yellow", allHuman ? PlayerKind.HUMAN : PlayerKind.AI, AIDifficulty.HARD, count >= 3));
+        list.add(new PlayerConfig(PlayerColor.BLUE, "Blue", allHuman ? PlayerKind.HUMAN : PlayerKind.AI, AIDifficulty.EASY, count >= 4 || count == 2));
         return list;
     }
 
@@ -123,7 +123,7 @@ public class LudoEngineTest {
         st = LudoEngine.applyMove(LudoEngine.applyRoll(st, 6).state, "red-0").state;
         RollResult third = LudoEngine.applyRoll(st, 6);
         assertTrue(third.tripleSixForfeited);
-        assertEquals(PlayerColor.YELLOW, LudoEngine.getActivePlayer(third.state).color);
+        assertEquals(PlayerColor.BLUE, LudoEngine.getActivePlayer(third.state).color);
     }
 
     @Test
@@ -134,7 +134,7 @@ public class LudoEngineTest {
         st.activePlayerIndex = 1;
 
         RollResult r = LudoEngine.applyRoll(st, 2);
-        MoveResult m = LudoEngine.applyMove(r.state, "yellow-0");
+        MoveResult m = LudoEngine.applyMove(r.state, "blue-0");
         assertEquals(1, m.capturedTokens.size());
         assertEquals("red-0", m.capturedTokens.get(0).id);
         assertEquals(LudoBoard.BASE_STEP, m.state.players.get(0).tokens.get(0).step);
@@ -150,7 +150,7 @@ public class LudoEngineTest {
         st.activePlayerIndex = 1;
 
         RollResult r = LudoEngine.applyRoll(st, 2);
-        MoveResult m = LudoEngine.applyMove(r.state, "yellow-0");
+        MoveResult m = LudoEngine.applyMove(r.state, "blue-0");
         assertTrue(m.enteredSafe);
         assertTrue(m.capturedTokens.isEmpty());
         assertEquals(8, m.state.players.get(0).tokens.get(0).step);
@@ -194,7 +194,7 @@ public class LudoEngineTest {
         MoveResult m = LudoEngine.applyMove(LudoEngine.applyRoll(st, 1).state, "red-1");
         assertTrue(m.gameOver);
         assertEquals(GamePhase.FINISHED, m.state.phase);
-        assertEquals(Arrays.asList(PlayerColor.RED, PlayerColor.YELLOW), m.state.rankings);
+        assertEquals(Arrays.asList(PlayerColor.RED, PlayerColor.BLUE), m.state.rankings);
     }
 
     @Test
@@ -245,5 +245,19 @@ public class LudoEngineTest {
         cap.players.get(0).tokens.get(1).step = 20;
         cap.players.get(1).tokens.get(0).step = 40; // track 14
         assertEquals("red-0", LudoAI.chooseAIMove(LudoEngine.applyRoll(cap, 4).state));
+    }
+
+    @Test
+    public void twoPlayerCrossHousesAreOppositeCorners() {
+        assertEquals(PlayerColor.BLUE, PlayerColor.RED.opposite());
+        assertEquals(PlayerColor.YELLOW, PlayerColor.GREEN.opposite());
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void twoPlayersOnSideHousesAreRejected() {
+        List<PlayerConfig> list = makePlayers(2, true);
+        list.set(1, new PlayerConfig(PlayerColor.GREEN, "Green", PlayerKind.HUMAN, AIDifficulty.MEDIUM, true));
+        list.set(3, new PlayerConfig(PlayerColor.BLUE, "Blue", PlayerKind.HUMAN, AIDifficulty.EASY, false));
+        LudoEngine.createGame(list, new GameRules());
     }
 }
