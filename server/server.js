@@ -208,6 +208,7 @@ wss.on('connection', (ws) => {
         return send(client, { type: 'left_room' });
       case 'move':
       case 'roll':
+      case 'strike': // a timed-out turn (strike count / elimination), relayed in order with rolls and moves
         return relay(client, msg.type, msg.payload === undefined ? null : msg.payload);
       case 'game_over': {
         const room = client.roomCode ? rooms.get(client.roomCode) : null;
