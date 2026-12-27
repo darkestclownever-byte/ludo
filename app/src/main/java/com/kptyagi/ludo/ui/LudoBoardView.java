@@ -190,6 +190,24 @@ public class LudoBoardView extends View {
      * Returns a copy of the on-board dice hit rectangle for a house (view pixel coords),
      * or an empty rect before the first draw. Used to anchor overlay controls such as voice chat.
      */
+    /**
+     * Test switch: draws res/drawable-nodpi/board_art.jpg as the board base.
+     * Off by default. The code still draws tracks, pawns and houses on top.
+     */
+    private static final boolean BOARD_ART_ENABLED = false;
+
+    private void drawBoardArt(Canvas canvas) {
+        if (boardArt == null) {
+            boardArt = android.graphics.BitmapFactory.decodeResource(
+                    getResources(), com.kptyagi.ludo.R.drawable.board_art);
+        }
+        if (boardArt == null) return;
+        tempRect.set(boardLeft, boardTop, boardLeft + boardSize, boardTop + boardSize);
+        canvas.drawBitmap(boardArt, null, tempRect, null);
+    }
+
+    private android.graphics.Bitmap boardArt;
+
     public RectF getHouseDiceRect(PlayerColor color) {
         RectF r = houseDiceHitRects.get(color);
         return r == null ? new RectF() : new RectF(r);
@@ -331,10 +349,10 @@ public class LudoBoardView extends View {
         tempRect.set(frameLeft, frameTop + frameSize * 0.011f, frameLeft + frameSize, frameTop + frameSize + frameSize * 0.014f);
         canvas.drawRoundRect(tempRect, frameSize * 0.048f, frameSize * 0.048f, fillPaint);
 
-        // Carved walnut outer frame
+        // Gold outer frame (matches the reference board art)
         fillPaint.setShader(new LinearGradient(
                 frameLeft, frameTop, frameLeft + frameSize, frameTop + frameSize,
-                new int[]{0xFF744021, 0xFF522913, 0xFF3B1C0C},
+                new int[]{0xFFF7D774, 0xFFD69E2E, 0xFF9A6A12},
                 new float[]{0f, 0.5f, 1f},
                 Shader.TileMode.CLAMP));
         tempRect.set(frameLeft, frameTop, frameLeft + frameSize, frameTop + frameSize);
@@ -342,7 +360,7 @@ public class LudoBoardView extends View {
         canvas.drawRoundRect(tempRect, frameCorner, frameCorner, fillPaint);
         fillPaint.setShader(null);
 
-        strokePaint.setColor(0xFF8A562D);
+        strokePaint.setColor(0xFF8A6412);
         strokePaint.setStrokeWidth(Math.max(2f, frameSize * 0.005f));
         canvas.drawRoundRect(tempRect, frameCorner, frameCorner, strokePaint);
 
@@ -372,12 +390,16 @@ public class LudoBoardView extends View {
         tempPath.addRoundRect(tempRect, cellSize * 0.20f, cellSize * 0.20f, Path.Direction.CW);
         canvas.clipPath(tempPath);
 
-        // Parchment base
-        fillPaint.setShader(new RadialGradient(
-                boardLeft + boardSize * 0.5f, boardTop + boardSize * 0.5f, boardSize * 0.65f,
-                0xFFFFFDF7, 0xFFF3EAD6, Shader.TileMode.CLAMP));
-        canvas.drawRect(boardLeft, boardTop, boardLeft + boardSize, boardTop + boardSize, fillPaint);
-        fillPaint.setShader(null);
+        // Base: reference board art when enabled, otherwise the clean white base.
+        if (BOARD_ART_ENABLED) {
+            drawBoardArt(canvas);
+        } else {
+            fillPaint.setShader(new RadialGradient(
+                    boardLeft + boardSize * 0.5f, boardTop + boardSize * 0.5f, boardSize * 0.65f,
+                    0xFFFFFFFF, 0xFFF4F1EA, Shader.TileMode.CLAMP));
+            canvas.drawRect(boardLeft, boardTop, boardLeft + boardSize, boardTop + boardSize, fillPaint);
+            fillPaint.setShader(null);
+        }
 
         long now = SystemClock.uptimeMillis();
         float pulse = (float) (0.5 + 0.5 * Math.sin(now * 0.0062));
