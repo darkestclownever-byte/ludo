@@ -1051,32 +1051,38 @@ public class GameActivity extends AppCompatActivity {
         animating = true;
 
         final String moverName = LudoEngine.getActivePlayer(gameState).name;
+        int moverSlot = 0;
+        for (PlayerState ps : gameState.players) {
+            for (TokenState ts : ps.tokens) {
+                if (ts.id.equals(tokenId)) moverSlot = ts.slot;
+            }
+        }
         final MoveResult res = LudoEngine.applyMove(gameState, tokenId);
         float speed = prefs.fastAnimations ? 0.55f : 1f;
         long hopMs = Math.round(160 * speed);
         List<Integer> steps = res.pathSteps;
 
-        renderAll();
-
         if (steps.isEmpty()) {
+            renderAll();
             finishMoveAnimation(moverName, res, speed);
             return;
         }
 
+        // The board view tweens the pawn smoothly through every cell of the path.
+        boardView.startHopAnimation(tokenId, res.color, moverSlot, res.fromStep, steps, hopMs);
+        renderAll();
+
         for (int i = 0; i < steps.size(); i++) {
             final int idx = i;
-            final int stepVal = steps.get(i);
             handler.postDelayed(() -> {
-                boardView.setHoppingState(tokenId, (idx % 2 == 0) ? 1f : 0.72f);
-                boardView.setAnimatedStep(tokenId, stepVal);
                 if (!res.enteredBoard) {
                     sound.playHop(idx);
                 }
-                if (idx == steps.size() - 1) {
-                    handler.postDelayed(() -> finishMoveAnimation(moverName, res, speed), Math.round(130 * speed));
-                }
             }, idx * hopMs);
         }
+        // Land after the last hop, then pause briefly before finishing.
+        handler.postDelayed(() -> finishMoveAnimation(moverName, res, speed),
+                steps.size() * hopMs + Math.round(130 * speed));
     }
 
     private void finishMoveAnimation(String moverName, MoveResult res, float speed) {
