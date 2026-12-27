@@ -1091,7 +1091,9 @@ public class GameActivity extends AppCompatActivity {
         boardView.setLastMoveHighlight(res.color, res.toStep);
 
         if (!res.capturedTokens.isEmpty()) {
-            sound.playCapture();
+            // capture.wav loops while the captured pawn slides home, then stops on arrival.
+            sound.startCaptureLoop();
+            handler.postDelayed(sound::stopCaptureLoop, Math.round(CAPTURE_SLIDE_MS * speed));
             boardView.triggerCaptureBurst(res.color, res.toStep);
             showToast("Captured! Bonus roll earned!", 0xEEB91C1C, 2200L);
             for (CapturedToken victim : res.capturedTokens) {

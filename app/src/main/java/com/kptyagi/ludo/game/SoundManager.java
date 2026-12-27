@@ -29,6 +29,7 @@ public final class SoundManager {
     private final SoundPool pool;
     private final Map<Integer, Integer> soundIds = new HashMap<>();
     private final HashSet<Integer> readyIds = new HashSet<>();
+    private int captureStreamId = 0;
 
     public SoundManager(Context context) {
         AudioAttributes attrs = new AudioAttributes.Builder()
@@ -198,6 +199,29 @@ public final class SoundManager {
         mixTone(buf, 0f, 0.18f, 659.25f, 659.25f, 0.22f);
         mixTone(buf, 0.07f, 0.24f, 987.77f, 987.77f, 0.20f);
         playSamplesAsync(toPcm16(buf));
+    }
+
+    /**
+     * Starts capture.wav looping. It keeps looping until stopCaptureLoop() is called
+     * (when the captured pawn reaches its base), even if the clip is longer than that.
+     */
+    public void startCaptureLoop() {
+        if (!enabled) return;
+        Integer id = soundIds.get(R.raw.capture);
+        if (id == null || !readyIds.contains(id)) {
+            playCapture();
+            return;
+        }
+        stopCaptureLoop();
+        captureStreamId = pool.play(id, 1f, 1f, 1, -1, 1f);
+    }
+
+    /** Stops the capture loop immediately, whether or not the clip has finished. */
+    public void stopCaptureLoop() {
+        if (captureStreamId != 0) {
+            pool.stop(captureStreamId);
+            captureStreamId = 0;
+        }
     }
 
     public void playCapture() {
