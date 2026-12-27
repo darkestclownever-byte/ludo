@@ -12,6 +12,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -308,6 +309,15 @@ public class MainActivity extends AppCompatActivity {
         return Math.round(val * getResources().getDisplayMetrics().density);
     }
 
+    private int avatarFor(PlayerColor c) {
+        switch (c) {
+            case GREEN: return R.drawable.avatar_green;
+            case YELLOW: return R.drawable.avatar_yellow;
+            case BLUE: return R.drawable.avatar_blue;
+            default: return R.drawable.avatar_red;
+        }
+    }
+
     private void rebuildPlayerRows() {
         playersContainer.removeAllViews();
         boolean emerald = (prefs.theme == TableTheme.EMERALD);
@@ -368,6 +378,15 @@ public class MainActivity extends AppCompatActivity {
                 storage.saveSetupPlayers(players);
                 rebuildPlayerRows();
             });
+            // Avatar for this seat color (same art as the game screen)
+            ImageView avatar = new ImageView(this);
+            avatar.setImageResource(avatarFor(cfg.color));
+            avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            avatar.setBackgroundResource(R.drawable.bg_avatar_ring);
+            LinearLayout.LayoutParams avLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+            avLp.rightMargin = dp(10);
+            avatar.setLayoutParams(avLp);
+            topRow.addView(avatar);
             topRow.addView(toggleBtn);
 
             // Name EditText

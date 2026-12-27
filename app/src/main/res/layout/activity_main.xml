@@ -57,12 +57,12 @@
 
         <!-- Hero -->
         <ImageView
-            android:layout_width="76dp"
-            android:layout_height="76dp"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="4dp"
             android:contentDescription="@string/app_name"
-            android:src="@mipmap/ic_launcher" />
+            android:src="@drawable/logo_board_3d" />
 
         <TextView
             android:id="@+id/tv_title"
@@ -73,8 +73,12 @@
             android:fontFamily="serif"
             android:gravity="center"
             android:text="@string/app_name"
-            android:textColor="@color/ink_daylight"
-            android:textSize="28sp"
+            android:shadowColor="#CC2A1400"
+            android:shadowDx="0"
+            android:shadowDy="3"
+            android:shadowRadius="6"
+            android:textColor="@color/gold_1"
+            android:textSize="30sp"
             android:textStyle="bold" />
 
         <TextView
@@ -185,7 +189,7 @@
             <Button
                 android:id="@+id/btn_preset_1v3"
                 android:layout_width="0dp"
-                android:layout_height="60dp"
+                android:layout_height="104dp"
                 android:layout_weight="1"
                 android:layout_margin="4dp"
                 android:background="@drawable/bg_card_3d_daylight"
@@ -194,12 +198,17 @@
                 android:textAllCaps="false"
                 android:textColor="@color/ink_daylight"
                 android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textStyle="bold" 
+                android:drawableTop="@drawable/ic_mode_bots"
+                android:drawablePadding="4dp"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="8dp"/>
 
             <Button
                 android:id="@+id/btn_preset_2p"
                 android:layout_width="0dp"
-                android:layout_height="60dp"
+                android:layout_height="104dp"
                 android:layout_weight="1"
                 android:layout_margin="4dp"
                 android:background="@drawable/bg_card_3d_daylight"
@@ -208,7 +217,12 @@
                 android:textAllCaps="false"
                 android:textColor="@color/ink_daylight"
                 android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textStyle="bold" 
+                android:drawableTop="@drawable/ic_mode_2p"
+                android:drawablePadding="4dp"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="8dp"/>
         </LinearLayout>
 
         <LinearLayout
@@ -219,7 +233,7 @@
             <Button
                 android:id="@+id/btn_preset_4p"
                 android:layout_width="0dp"
-                android:layout_height="60dp"
+                android:layout_height="104dp"
                 android:layout_weight="1"
                 android:layout_margin="4dp"
                 android:background="@drawable/bg_card_3d_daylight"
@@ -228,12 +242,17 @@
                 android:textAllCaps="false"
                 android:textColor="@color/ink_daylight"
                 android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textStyle="bold" 
+                android:drawableTop="@drawable/ic_mode_4p"
+                android:drawablePadding="4dp"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="8dp"/>
 
             <Button
                 android:id="@+id/btn_preset_blitz"
                 android:layout_width="0dp"
-                android:layout_height="60dp"
+                android:layout_height="104dp"
                 android:layout_weight="1"
                 android:layout_margin="4dp"
                 android:background="@drawable/bg_card_3d_daylight"
@@ -242,7 +261,12 @@
                 android:textAllCaps="false"
                 android:textColor="@color/ink_daylight"
                 android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textStyle="bold" 
+                android:drawableTop="@drawable/ic_mode_blitz"
+                android:drawablePadding="4dp"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="8dp"/>
         </LinearLayout>
 
         <!-- Section: players -->
@@ -295,6 +319,8 @@
                 android:textStyle="bold" />
 
             <Switch
+                android:thumb="@drawable/switch_thumb_gold"
+                android:track="@drawable/switch_track_gold"
                 android:id="@+id/sw_quick_mode"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
@@ -303,6 +329,8 @@
                 android:textSize="14sp" />
 
             <Switch
+                android:thumb="@drawable/switch_thumb_gold"
+                android:track="@drawable/switch_track_gold"
                 android:id="@+id/sw_triple_six"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
@@ -311,6 +339,8 @@
                 android:textSize="14sp" />
 
             <Switch
+                android:thumb="@drawable/switch_thumb_gold"
+                android:track="@drawable/switch_track_gold"
                 android:id="@+id/sw_blockades"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
@@ -319,6 +349,8 @@
                 android:textSize="14sp" />
 
             <Switch
+                android:thumb="@drawable/switch_thumb_gold"
+                android:track="@drawable/switch_track_gold"
                 android:id="@+id/sw_bonus_capture"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
@@ -327,6 +359,8 @@
                 android:textSize="14sp" />
 
             <Switch
+                android:thumb="@drawable/switch_thumb_gold"
+                android:track="@drawable/switch_track_gold"
                 android:id="@+id/sw_bonus_finish"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
@@ -335,6 +369,8 @@
                 android:textSize="14sp" />
 
             <Switch
+                android:thumb="@drawable/switch_thumb_gold"
+                android:track="@drawable/switch_track_gold"
                 android:id="@+id/sw_team_mode"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
