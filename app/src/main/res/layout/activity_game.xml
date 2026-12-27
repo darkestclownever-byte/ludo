@@ -6,101 +6,135 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_game_root">
 
-    <!-- Main column: top bar, seats, board, turn controls, banner ad -->
+    <!-- Royal Blue Background with 30% floating dice pattern -->
+    <com.kptyagi.ludo.ui.DiceBackgroundView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Main Vertical Column -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
         android:paddingTop="10dp"
-        android:paddingBottom="6dp">
+        android:paddingBottom="8dp">
 
-        <!-- Top bar: back, title, settings -->
-        <LinearLayout
+        <!-- Top Bar: Back button (left), Crown & Header (center), Settings button (right) -->
+        <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:paddingBottom="4dp">
 
-            <Button
+            <ImageButton
                 android:id="@+id/btn_home"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
                 android:background="@drawable/bg_round_btn"
-                android:minWidth="0dp"
-                android:minHeight="0dp"
-                android:padding="0dp"
-                android:text="←"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFBEB"
-                android:textSize="18sp" />
-
-            <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_marginStart="6dp"
                 android:contentDescription="@null"
+                android:elevation="6dp"
+                android:padding="10dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/img_crown" />
+                android:src="@drawable/ic_back_arrow" />
 
-            <TextView
-                android:id="@+id/tv_game_title"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_centerInParent="true"
                 android:gravity="center"
-                android:fontFamily="serif"
-                android:text="Ludo with friendzzz"
-                android:textColor="#FFF7D774"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:orientation="horizontal">
 
-            <Button
+                <ImageView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/img_crown" />
+
+            </LinearLayout>
+
+            <ImageButton
                 android:id="@+id/btn_theme"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
                 android:background="@drawable/bg_round_btn"
-                android:minWidth="0dp"
-                android:minHeight="0dp"
-                android:padding="0dp"
-                android:text="⚙"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFBEB"
-                android:textSize="18sp" />
-        </LinearLayout>
+                android:contentDescription="@null"
+                android:elevation="6dp"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_settings_gear" />
+        </RelativeLayout>
 
-        <!-- Top seats: red (left), green (right) -->
+        <!-- Top Seats Row: Red (Left) and Green (Right) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="6dp"
             android:orientation="horizontal">
 
+            <!-- Red Seat (Player 1) -->
             <LinearLayout
                 android:id="@+id/card_seat_red"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_seat_red"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="8dp">
 
-                <!-- Left: avatar, with mic / speaker right below it -->
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center_horizontal"
+                    android:layout_weight="1"
                     android:orientation="vertical">
 
-                    <ImageView
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:contentDescription="@null"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/avatar_red" />
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_avatar_ring"
+                            android:contentDescription="@null"
+                            android:padding="2dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/avatar_red" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_seat_red_top"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Player 1"
+                                android:textColor="#FFFFFFFF"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_seat_red_status"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="● Online"
+                                android:textColor="#FF00FF44"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/voice_seat_red"
@@ -111,31 +145,20 @@
                         android:orientation="horizontal" />
                 </LinearLayout>
 
-                <!-- Right: name, with the dice right below it -->
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:gravity="center_vertical"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tv_seat_red_top"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="#FFFFFFFF"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                <!-- Dice Box Frame -->
+                <FrameLayout
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="center_vertical"
+                    android:background="@drawable/bg_dice_box"
+                    android:padding="3dp">
 
                     <com.kptyagi.ludo.ui.DiceView
                         android:id="@+id/dice_seat_red"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:layout_marginTop="6dp" />
-                </LinearLayout>
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+                </FrameLayout>
 
-                <!-- Stats line is no longer shown; the view stays so the code keeps working. -->
                 <TextView
                     android:id="@+id/tv_seat_red_sub"
                     android:layout_width="wrap_content"
@@ -143,30 +166,64 @@
                     android:visibility="gone" />
             </LinearLayout>
 
+            <!-- Green Seat (Player 2) -->
             <LinearLayout
                 android:id="@+id/card_seat_green"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
+                android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_seat_green"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="8dp">
 
-                <!-- Left: avatar, with mic / speaker right below it -->
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center_horizontal"
+                    android:layout_weight="1"
                     android:orientation="vertical">
 
-                    <ImageView
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:contentDescription="@null"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/avatar_green" />
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_avatar_ring"
+                            android:contentDescription="@null"
+                            android:padding="2dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/avatar_green" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_seat_green_top"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Player 2"
+                                android:textColor="#FFFFFFFF"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_seat_green_status"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="● Online"
+                                android:textColor="#FF00FF44"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/voice_seat_green"
@@ -177,31 +234,20 @@
                         android:orientation="horizontal" />
                 </LinearLayout>
 
-                <!-- Right: name, with the dice right below it -->
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:gravity="center_vertical"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tv_seat_green_top"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="#FFFFFFFF"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                <!-- Dice Box Frame -->
+                <FrameLayout
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="center_vertical"
+                    android:background="@drawable/bg_dice_box"
+                    android:padding="3dp">
 
                     <com.kptyagi.ludo.ui.DiceView
                         android:id="@+id/dice_seat_green"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:layout_marginTop="6dp" />
-                </LinearLayout>
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+                </FrameLayout>
 
-                <!-- Stats line is no longer shown; the view stays so the code keeps working. -->
                 <TextView
                     android:id="@+id/tv_seat_green_sub"
                     android:layout_width="wrap_content"
@@ -210,46 +256,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Turn banner (kept visible: shows whose turn it is) -->
-        <LinearLayout
-            android:id="@+id/panel_turn_banner"
-            android:visibility="gone"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_gold_pill"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:paddingTop="6dp"
-            android:paddingBottom="6dp">
-
-            <View
-                android:id="@+id/view_banner_dot"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:background="#FF3B2500" />
-
-            <TextView
-                android:id="@+id/tv_banner_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:textColor="#FF3B2500"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_banner_subtitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="#FF3B2500"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <!-- Board -->
+        <!-- Center Section: Board Frame -->
         <FrameLayout
             android:id="@+id/board_frame"
             android:layout_width="match_parent"
@@ -265,37 +272,71 @@
                 android:layout_height="match_parent" />
         </FrameLayout>
 
-        <!-- Bottom seats: yellow (left), blue (right) -->
+        <!-- Bottom Seats Row: Yellow (Left) and Blue (Right) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
+            <!-- Yellow Seat (Player 3) -->
             <LinearLayout
                 android:id="@+id/card_seat_yellow"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_seat_yellow"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="8dp">
 
-                <!-- Left: avatar, with mic / speaker right below it -->
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center_horizontal"
+                    android:layout_weight="1"
                     android:orientation="vertical">
 
-                    <ImageView
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:contentDescription="@null"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/avatar_yellow" />
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_avatar_ring"
+                            android:contentDescription="@null"
+                            android:padding="2dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/avatar_yellow" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_seat_yellow_top"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Player 3"
+                                android:textColor="#FF3B2500"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_seat_yellow_status"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="● Online"
+                                android:textColor="#FF00FF44"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/voice_seat_yellow"
@@ -306,31 +347,20 @@
                         android:orientation="horizontal" />
                 </LinearLayout>
 
-                <!-- Right: name, with the dice right below it -->
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:gravity="center_vertical"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tv_seat_yellow_top"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="#FF3B2500"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                <!-- Dice Box Frame -->
+                <FrameLayout
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="center_vertical"
+                    android:background="@drawable/bg_dice_box"
+                    android:padding="3dp">
 
                     <com.kptyagi.ludo.ui.DiceView
                         android:id="@+id/dice_seat_yellow"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:layout_marginTop="6dp" />
-                </LinearLayout>
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+                </FrameLayout>
 
-                <!-- Stats line is no longer shown; the view stays so the code keeps working. -->
                 <TextView
                     android:id="@+id/tv_seat_yellow_sub"
                     android:layout_width="wrap_content"
@@ -338,30 +368,64 @@
                     android:visibility="gone" />
             </LinearLayout>
 
+            <!-- Blue Seat (Player 4) -->
             <LinearLayout
                 android:id="@+id/card_seat_blue"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
+                android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_seat_blue"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="8dp">
 
-                <!-- Left: avatar, with mic / speaker right below it -->
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center_horizontal"
+                    android:layout_weight="1"
                     android:orientation="vertical">
 
-                    <ImageView
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:contentDescription="@null"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/avatar_blue" />
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_avatar_ring"
+                            android:contentDescription="@null"
+                            android:padding="2dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/avatar_blue" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_seat_blue_top"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Player 4"
+                                android:textColor="#FFFFFFFF"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_seat_blue_status"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="● Waiting..."
+                                android:textColor="#CCDDF0"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/voice_seat_blue"
@@ -372,31 +436,20 @@
                         android:orientation="horizontal" />
                 </LinearLayout>
 
-                <!-- Right: name, with the dice right below it -->
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:gravity="center_vertical"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tv_seat_blue_top"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="#FFFFFFFF"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                <!-- Dice Box Frame -->
+                <FrameLayout
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="center_vertical"
+                    android:background="@drawable/bg_dice_box"
+                    android:padding="3dp">
 
                     <com.kptyagi.ludo.ui.DiceView
                         android:id="@+id/dice_seat_blue"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:layout_marginTop="6dp" />
-                </LinearLayout>
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+                </FrameLayout>
 
-                <!-- Stats line is no longer shown; the view stays so the code keeps working. -->
                 <TextView
                     android:id="@+id/tv_seat_blue_sub"
                     android:layout_width="wrap_content"
@@ -405,129 +458,155 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Controls: active player, dice, roll -->
+        <!-- Bottom Logo & Branding Section -->
         <LinearLayout
-            android:id="@+id/panel_controls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone">
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:orientation="vertical">
 
+            <!-- "Ludo with Friendzzz" Stylized Header -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:gravity="center"
+                android:orientation="horizontal">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <View
-                        android:id="@+id/view_turn_dot"
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
-                        android:background="#FFF7D774" />
-
-                    <TextView
-                        android:id="@+id/tv_active_name"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:textColor="#FFFFFBEB"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/img_crown" />
 
                 <TextView
-                    android:id="@+id/tv_active_hint"
+                    android:id="@+id/tv_game_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="#CCDBE7FF"
-                    android:textSize="11sp" />
+                    android:fontFamily="serif"
+                    android:text="Ludo with Friendzzz"
+                    android:textColor="#FFF7D774"
+                    android:textSize="22sp"
+                    android:textStyle="bold|italic" />
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginStart="6dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/img_crown" />
             </LinearLayout>
 
-            <com.kptyagi.ludo.ui.DiceView
-                android:id="@+id/dice_view"
-                android:layout_width="56dp"
-                android:layout_height="56dp" />
-
-            <Button
-                android:id="@+id/btn_roll"
+            <!-- KP Tyagi Tech Solutions Pill -->
+            <LinearLayout
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/bg_gold_pill"
-                android:paddingStart="22dp"
-                android:paddingEnd="22dp"
-                android:text="Roll"
-                android:textAllCaps="false"
-                android:textColor="#FF3B2500"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_brand_pill"
+                android:paddingStart="28dp"
+                android:paddingEnd="28dp"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="KP Tyagi Tech Solutions"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- Spare space takes the leftover height, so the board stays square -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-
-        <!-- Banner ad -->
-        <com.google.android.gms.ads.AdView
-            android:id="@+id/ad_banner"
-            app:adSize="BANNER"
-            app:adUnitId="@string/admob_banner_unit_id"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp" />
-
-        <!-- Hidden controls and panels: kept so existing code keeps working -->
+        <!-- Hidden views to preserve Java bindings -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:orientation="vertical"
             android:visibility="gone">
 
+            <com.google.android.gms.ads.AdView
+                android:id="@+id/ad_banner"
+                app:adSize="BANNER"
+                app:adUnitId="@string/admob_banner_unit_id"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <LinearLayout
+                android:id="@+id/panel_turn_banner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <View
+                    android:id="@+id/view_banner_dot"
+                    android:layout_width="1dp"
+                    android:layout_height="1dp" />
+                <TextView
+                    android:id="@+id/tv_banner_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    android:id="@+id/tv_banner_subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/panel_controls"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <View
+                    android:id="@+id/view_turn_dot"
+                    android:layout_width="1dp"
+                    android:layout_height="1dp" />
+                <TextView
+                    android:id="@+id/tv_active_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    android:id="@+id/tv_active_hint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+                <com.kptyagi.ludo.ui.DiceView
+                    android:id="@+id/dice_view"
+                    android:layout_width="1dp"
+                    android:layout_height="1dp" />
+                <Button
+                    android:id="@+id/btn_roll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
             <TextView
                 android:id="@+id/tv_turn_meta"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
-
             <TextView
                 android:id="@+id/tv_turn_chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
-
             <TextView
                 android:id="@+id/tv_streak_badge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
-
             <TextView
                 android:id="@+id/tv_leader_chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
-
             <Button
                 android:id="@+id/btn_standings"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
-
             <Button
                 android:id="@+id/btn_mute"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
-
             <Button
                 android:id="@+id/btn_guide"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
-
             <Button
                 android:id="@+id/btn_restart"
                 android:layout_width="wrap_content"
@@ -537,13 +616,11 @@
                 android:id="@+id/panel_recent_rolls"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
-
+                android:orientation="horizontal">
                 <TextView
                     android:id="@+id/tv_rolls_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
-
                 <LinearLayout
                     android:id="@+id/ll_recent_rolls"
                     android:layout_width="wrap_content"
@@ -552,52 +629,38 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/panel_scorecard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-
-            <LinearLayout
                 android:id="@+id/panel_match_stats"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
-
+                android:orientation="horizontal">
                 <TextView
                     android:id="@+id/tv_stat_turns"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
-
                 <TextView
                     android:id="@+id/tv_stat_turns_lbl"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
-
                 <TextView
                     android:id="@+id/tv_stat_rolls"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
-
                 <TextView
                     android:id="@+id/tv_stat_rolls_lbl"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
-
                 <TextView
                     android:id="@+id/tv_stat_sixes"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
-
                 <TextView
                     android:id="@+id/tv_stat_sixes_lbl"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
-
                 <TextView
                     android:id="@+id/tv_stat_captures"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
-
                 <TextView
                     android:id="@+id/tv_stat_captures_lbl"
                     android:layout_width="wrap_content"
@@ -609,17 +672,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
-
                 <TextView
                     android:id="@+id/tv_feed_header"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
-
                 <TextView
                     android:id="@+id/tv_feed_rules"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
-
                 <LinearLayout
                     android:id="@+id/ll_feed_entries"
                     android:layout_width="match_parent"
