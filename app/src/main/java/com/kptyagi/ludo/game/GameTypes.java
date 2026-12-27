@@ -168,17 +168,18 @@ public final class GameTypes {
     private static final Map<PlayerColor, ColorPalette> PALETTES = new EnumMap<>(PlayerColor.class);
 
     static {
+        // Board colors follow the reference art: vivid red, green, gold-yellow, blue.
         PALETTES.put(PlayerColor.RED, new ColorPalette(
-                0xFFD62828, 0xFFF05454, 0xFF9B1C1C, 0xFF7A1414,
+                0xFFE3262B, 0xFFFF5C5C, 0xFFA3141A, 0xFF7A0E12,
                 0xFFFDE8E8, 0xFFF5B5B5, 0xFFFFFFFF));
         PALETTES.put(PlayerColor.GREEN, new ColorPalette(
-                0xFF16803C, 0xFF2FA65A, 0xFF105B2B, 0xFF0A3E1D,
+                0xFF1FA64A, 0xFF3CC36A, 0xFF0F7533, 0xFF0A4D22,
                 0xFFE3F7EA, 0xFFA3E0B8, 0xFFFFFFFF));
         PALETTES.put(PlayerColor.YELLOW, new ColorPalette(
-                0xFFE5A50A, 0xFFF7C948, 0xFFB47900, 0xFF7B5000,
+                0xFFF5B800, 0xFFFFD43B, 0xFFB7830A, 0xFF7A5600,
                 0xFFFEF7DB, 0xFFF2D57E, 0xFF3B2500));
         PALETTES.put(PlayerColor.BLUE, new ColorPalette(
-                0xFF1E5CC7, 0xFF4A84E8, 0xFF164291, 0xFF0E2B61,
+                0xFF1F6FE0, 0xFF4A90FF, 0xFF0F4DB0, 0xFF0A3176,
                 0xFFE4EEFC, 0xFFABC5F0, 0xFFFFFFFF));
     }
 
