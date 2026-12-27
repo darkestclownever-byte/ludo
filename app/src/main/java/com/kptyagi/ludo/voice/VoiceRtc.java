@@ -139,12 +139,7 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
                 + " localTrack=" + (localTrack != null) + " peers=" + peers.size());
         if (!running) return;
         if (micOn) ensureLocalTrack();
-        if (localTrack != null) {
-            localTrack.setEnabled(micOn);
-            for (Peer p : peers.values()) {
-                if (p.transceiver != null) p.transceiver.getSender().setTrack(localTrack, false);
-            }
-        }
+        if (localTrack != null) localTrack.setEnabled(micOn);
     }
 
     @Override
@@ -268,7 +263,12 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
                 // Logs showed the answering phone never started its mic recording, while the
                 // offering phone did. Attach the mic track again once the answer is the local side.
                 if (localTrack != null && p.transceiver != null) {
-                    p.transceiver.getSender().setTrack(localTrack, false);
+                    try {
+                        p.transceiver.getSender().setTrack(localTrack, false);
+                    } catch (IllegalStateException e) {
+                        // The sender is gone; the answer still goes out, mic just stays silent.
+                        Log.d(TAG, "re-attach mic failed: " + e.getMessage());
+                    }
                 }
                 sendSignal(p.id, "answer", sdp.description, null);
             }
