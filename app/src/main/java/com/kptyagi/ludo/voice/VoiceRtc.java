@@ -99,6 +99,7 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
         if (voice.hasMicPermission()) ensureLocalTrack();
         // The other phone may not have opened its game screen yet, so each side announces itself.
         // The lower id always makes the offer once the other side answers the hello.
+        Log.d(TAG, "start: me=" + myId + " others=" + colorOf.keySet());
         for (int id : colorOf.keySet()) {
             sendSignal(id, "hello", null, null);
         }
@@ -152,6 +153,7 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
     public void onSignal(int from, JSONObject payload) {
         if (!running || payload == null || !colorOf.containsKey(from)) return;
         String kind = payload.optString("kind");
+        Log.d(TAG, "recv " + kind + " from " + from);
         if ("hello".equals(kind)) {
             Peer hp = peerFor(from);
             if (myId < from) {
@@ -274,6 +276,7 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
         } catch (Exception ignored) {
             return;
         }
+        Log.d(TAG, "send " + kind + " to " + toId);
         main.post(() -> {
             if (running) signaler.send(toId, payload);
         });
