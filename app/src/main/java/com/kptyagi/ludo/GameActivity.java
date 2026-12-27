@@ -216,8 +216,17 @@ public class GameActivity extends AppCompatActivity {
         }
     };
     private boolean animating = false;
-    // Duration of a captured pawn sliding back to base (before the state is committed).
-    private static final long CAPTURE_SLIDE_MS = 420L;
+    // Captured pawn slides back to base: time = BASE + PER_CELL * distance (in board cells).
+    private long captureSlideMaxMs = 0L;
+    private static final long CAPTURE_SLIDE_BASE_MS = 200L;
+    private static final long CAPTURE_SLIDE_PER_CELL_MS = 60L;
+
+    private long captureSlideMs(PlayerColor color, int fromStep, int slot, float speed) {
+        LudoBoard.Point from = LudoBoard.getTokenBoardPoint(color, fromStep, slot);
+        LudoBoard.Point base = LudoBoard.getTokenBoardPoint(color, LudoBoard.BASE_STEP, slot);
+        float cells = (float) Math.hypot(from.x - base.x, from.y - base.y);
+        return Math.round((CAPTURE_SLIDE_BASE_MS + CAPTURE_SLIDE_PER_CELL_MS * cells) * speed);
+    }
     private boolean busy = false;
     private int lastDisplayedDice = 6;
     private int toastToken = 0;
@@ -1091,11 +1100,8 @@ public class GameActivity extends AppCompatActivity {
         boardView.setLastMoveHighlight(res.color, res.toStep);
 
         if (!res.capturedTokens.isEmpty()) {
-            // capture.wav loops while the captured pawn slides home, then stops on arrival.
-            sound.startCaptureLoop();
-            handler.postDelayed(sound::stopCaptureLoop, Math.round(CAPTURE_SLIDE_MS * speed));
-            boardView.triggerCaptureBurst(res.color, res.toStep);
-            showToast("Captured! Bonus roll earned!", 0xEEB91C1C, 2200L);
+            // Each captured pawn slides home over a time based on its distance to base.
+            long slideMax = 0L;
             for (CapturedToken victim : res.capturedTokens) {
                 int victimSlot = 0;
                 for (PlayerState ps : res.state.players) {
@@ -1103,9 +1109,16 @@ public class GameActivity extends AppCompatActivity {
                         if (ts.id.equals(victim.id)) victimSlot = ts.slot;
                     }
                 }
-                boardView.startSlideAnimation(victim.id, victim.color, victimSlot, victim.fromStep,
-                        Math.round(CAPTURE_SLIDE_MS * speed));
+                long slideMs = captureSlideMs(victim.color, victim.fromStep, victimSlot, speed);
+                slideMax = Math.max(slideMax, slideMs);
+                boardView.startSlideAnimation(victim.id, victim.color, victimSlot, victim.fromStep, slideMs);
             }
+            // capture.wav loops while the captured pawns slide home, then stops on arrival.
+            sound.startCaptureLoop();
+            handler.postDelayed(sound::stopCaptureLoop, slideMax);
+            boardView.triggerCaptureBurst(res.color, res.toStep);
+            showToast("Captured! Bonus roll earned!", 0xEEB91C1C, 2200L);
+            captureSlideMaxMs = slideMax;
         } else if (res.finishedToken) {
             sound.playFinish();
             String msg = res.playerWonRank != null
@@ -1147,7 +1160,7 @@ public class GameActivity extends AppCompatActivity {
                 renderAll();
                 scheduleAIIfNeeded();
             }
-        }, Math.round(res.capturedTokens.isEmpty() ? 60 * speed : CAPTURE_SLIDE_MS * speed + 40));
+        }, res.capturedTokens.isEmpty() ? Math.round(60 * speed) : captureSlideMaxMs + 40L);
     }
 
     // ---- online match helpers ------------------------------------------------
