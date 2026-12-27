@@ -329,6 +329,14 @@
                 android:text="Bonus Roll on Home"
                 android:textColor="@color/ink_daylight"
                 android:textSize="13sp" />
+            <Switch
+                android:id="@+id/sw_team_mode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingVertical="6dp"
+                android:text="Friend Battle (2 vs 2 teams)"
+                android:textColor="@color/ink_daylight"
+                android:textSize="13sp" />
         </LinearLayout>
 
         <!-- Start Match CTA -->

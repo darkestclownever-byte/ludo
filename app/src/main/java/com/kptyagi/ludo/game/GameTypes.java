@@ -193,6 +193,7 @@ public final class GameTypes {
         public boolean enableBlockades = false;
         public boolean bonusOnCapture = true;
         public boolean bonusOnFinish = true;
+        public boolean teamMode = false; // Friend Battle: 2 teams of 2 friends (Red+Green vs Yellow+Blue)
 
         public GameRules copy() {
             GameRules r = new GameRules();
@@ -201,6 +202,7 @@ public final class GameTypes {
             r.enableBlockades = this.enableBlockades;
             r.bonusOnCapture = this.bonusOnCapture;
             r.bonusOnFinish = this.bonusOnFinish;
+            r.teamMode = this.teamMode;
             return r;
         }
     }
@@ -283,6 +285,9 @@ public final class GameTypes {
         public final List<TokenState> tokens;
         public Integer rank; // null while unfinished
         public final PlayerStats stats;
+        public int strikes = 0;        // turns that ran out of time this match
+        public boolean eliminated = false; // out after MAX_STRIKES; no more turns
+        public int eliminatedTurn = 0; // turn number when eliminated (orders places)
 
         public PlayerState(PlayerColor color, String name, PlayerKind kind,
                            AIDifficulty difficulty, List<TokenState> tokens,
@@ -301,7 +306,11 @@ public final class GameTypes {
             for (TokenState t : tokens) {
                 clonedTokens.add(t.copy());
             }
-            return new PlayerState(color, name, kind, difficulty, clonedTokens, rank, stats.copy());
+            PlayerState c = new PlayerState(color, name, kind, difficulty, clonedTokens, rank, stats.copy());
+            c.strikes = strikes;
+            c.eliminated = eliminated;
+            c.eliminatedTurn = eliminatedTurn;
+            return c;
         }
     }
 
