@@ -118,13 +118,13 @@ public class DiceView extends View {
         dieRect.set(-size * 0.5f, -size * 0.5f, size * 0.5f, size * 0.5f);
         fillPaint.setShader(new LinearGradient(
                 -size * 0.5f, -size * 0.5f, size * 0.5f, size * 0.5f,
-                new int[]{0xFFFFFDF8, 0xFFF5EBD4, 0xFFE4D3B0},
+                new int[]{0xFFFFFFFF, 0xFFF7F7F7, 0xFFE3E3E3},
                 new float[]{0f, 0.6f, 1f},
                 Shader.TileMode.CLAMP));
         canvas.drawRoundRect(dieRect, size * 0.22f, size * 0.22f, fillPaint);
         fillPaint.setShader(null);
 
-        strokePaint.setColor(ready ? accentColor : 0xFFC9B28A);
+        strokePaint.setColor(ready ? accentColor : 0xFFBDBDBD);
         strokePaint.setStrokeWidth(Math.max(2f, size * (ready ? 0.06f : 0.04f)));
         canvas.drawRoundRect(dieRect, size * 0.22f, size * 0.22f, strokePaint);
 
