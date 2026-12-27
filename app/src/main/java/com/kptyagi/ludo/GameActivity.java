@@ -258,7 +258,7 @@ public class GameActivity extends AppCompatActivity {
         scheduleAIIfNeeded();
     }
 
-    /** Builds the mic / per-player speaker controls next to each house's dice. */
+    /** Builds the mic / per-player speaker controls inside each seat card. */
     private void initVoiceChat() {
         if (voiceOverlay != null) voiceOverlay.detach();
         java.util.List<PlayerColor> colors = new java.util.ArrayList<>();
@@ -268,7 +268,12 @@ public class GameActivity extends AppCompatActivity {
             if (local == null && ps.kind == PlayerKind.HUMAN) local = ps.color;
         }
         voiceChat.setParticipants(colors, local);
-        voiceOverlay = new VoiceOverlayController(this, boardFrame, boardView, voiceChat,
+        java.util.Map<PlayerColor, android.view.ViewGroup> seatSlots = new java.util.EnumMap<>(PlayerColor.class);
+        seatSlots.put(PlayerColor.RED, findViewById(R.id.voice_seat_red));
+        seatSlots.put(PlayerColor.GREEN, findViewById(R.id.voice_seat_green));
+        seatSlots.put(PlayerColor.YELLOW, findViewById(R.id.voice_seat_yellow));
+        seatSlots.put(PlayerColor.BLUE, findViewById(R.id.voice_seat_blue));
+        voiceOverlay = new VoiceOverlayController(this, seatSlots, voiceChat,
                 this::requestMicPermissionThenToggle);
         voiceOverlay.attach(colors, local);
     }

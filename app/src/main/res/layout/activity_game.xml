@@ -117,6 +117,12 @@
                         android:textColor="#E6FFFFFF"
                         android:textSize="11sp" />
                 </LinearLayout>
+            <LinearLayout
+                android:id="@+id/voice_seat_red"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal" />
             </LinearLayout>
 
             <LinearLayout
@@ -159,6 +165,12 @@
                         android:textColor="#E6FFFFFF"
                         android:textSize="11sp" />
                 </LinearLayout>
+            <LinearLayout
+                android:id="@+id/voice_seat_green"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal" />
             </LinearLayout>
         </LinearLayout>
 
@@ -263,6 +275,12 @@
                         android:textColor="#CC3B2500"
                         android:textSize="11sp" />
                 </LinearLayout>
+            <LinearLayout
+                android:id="@+id/voice_seat_yellow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal" />
             </LinearLayout>
 
             <LinearLayout
@@ -305,6 +323,12 @@
                         android:textColor="#E6FFFFFF"
                         android:textSize="11sp" />
                 </LinearLayout>
+            <LinearLayout
+                android:id="@+id/voice_seat_blue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal" />
             </LinearLayout>
         </LinearLayout>
 
