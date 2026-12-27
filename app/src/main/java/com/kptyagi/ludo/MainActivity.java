@@ -270,7 +270,7 @@ public class MainActivity extends AppCompatActivity {
     private void applyTheme() {
         boolean emerald = (prefs.theme == TableTheme.EMERALD);
         rootScroll.setBackgroundResource(emerald ? R.drawable.bg_table_emerald : R.drawable.bg_table_daylight);
-        int cardRes = emerald ? R.drawable.bg_card_emerald : R.drawable.bg_card_daylight;
+        int cardRes = emerald ? R.drawable.bg_card_3d_emerald : R.drawable.bg_card_3d_daylight;
         int ink = emerald ? 0xFFF6F0E1 : 0xFFF5E6C4;
         int muted = emerald ? 0xFFBFD0C6 : 0xFFC9A96A;
 
