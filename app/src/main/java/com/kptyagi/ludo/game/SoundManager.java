@@ -1,16 +1,23 @@
 package com.kptyagi.ludo.game;
 
+import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.media.SoundPool;
 
+import com.kptyagi.ludo.R;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Lightweight synthesized PCM sound effects via Android AudioTrack.
- * Zero external MP3/WAV assets required.
+ * Sound effects. Uses the bundled clips in res/raw (dice_rolling, pawns_movemnet, capture,
+ * ui_click) through SoundPool; any effect without a clip falls back to the synthesized tones.
  */
 public final class SoundManager {
 
@@ -18,6 +25,35 @@ public final class SoundManager {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Random rng = new Random();
     private volatile boolean enabled = true;
+
+    private final SoundPool pool;
+    private final Map<Integer, Integer> soundIds = new HashMap<>();
+    private final HashSet<Integer> readyIds = new HashSet<>();
+
+    public SoundManager(Context context) {
+        AudioAttributes attrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+        pool = new SoundPool.Builder().setMaxStreams(6).setAudioAttributes(attrs).build();
+        pool.setOnLoadCompleteListener((sp, sampleId, status) -> {
+            if (status == 0) readyIds.add(sampleId);
+        });
+        Context app = context.getApplicationContext();
+        soundIds.put(R.raw.dice_rolling, pool.load(app, R.raw.dice_rolling, 1));
+        soundIds.put(R.raw.pawns_movemnet, pool.load(app, R.raw.pawns_movemnet, 1));
+        soundIds.put(R.raw.capture, pool.load(app, R.raw.capture, 1));
+        soundIds.put(R.raw.ui_click, pool.load(app, R.raw.ui_click, 1));
+    }
+
+    /** Plays a bundled clip. Returns true if handled (played or muted), false to use the fallback tone. */
+    private boolean playRaw(int resId) {
+        if (!enabled) return true;
+        Integer id = soundIds.get(resId);
+        if (id == null || !readyIds.contains(id)) return false;
+        pool.play(id, 1f, 1f, 1, 0, 1f);
+        return true;
+    }
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
@@ -29,6 +65,7 @@ public final class SoundManager {
 
     public void release() {
         executor.shutdownNow();
+        pool.release();
     }
 
     private void playSamplesAsync(short[] samples) {
@@ -110,12 +147,14 @@ public final class SoundManager {
     }
 
     public void playClick() {
+        if (playRaw(R.raw.ui_click)) return;
         float[] buf = new float[(int) (SAMPLE_RATE * 0.07f)];
         mixTone(buf, 0f, 0.06f, 540f, 380f, 0.22f);
         playSamplesAsync(toPcm16(buf));
     }
 
     public void playDiceRoll() {
+        if (playRaw(R.raw.dice_rolling)) return;
         float[] buf = new float[(int) (SAMPLE_RATE * 0.42f)];
         float[] offsets = {0f, 0.055f, 0.115f, 0.18f, 0.26f, 0.34f};
         for (int i = 0; i < offsets.length; i++) {
@@ -139,6 +178,7 @@ public final class SoundManager {
     }
 
     public void playHop(int hopIndex) {
+        if (playRaw(R.raw.pawns_movemnet)) return;
         float base = 330f + Math.min(hopIndex, 6) * 28f;
         float[] buf = new float[(int) (SAMPLE_RATE * 0.08f)];
         mixTone(buf, 0f, 0.065f, base, base * 1.16f, 0.22f);
@@ -161,6 +201,7 @@ public final class SoundManager {
     }
 
     public void playCapture() {
+        if (playRaw(R.raw.capture)) return;
         float[] buf = new float[(int) (SAMPLE_RATE * 0.38f)];
         mixTone(buf, 0f, 0.22f, 520f, 150f, 0.30f);
         mixTone(buf, 0.02f, 0.16f, 180f, 90f, 0.26f);

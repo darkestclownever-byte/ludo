@@ -228,7 +228,7 @@ public class GameActivity extends AppCompatActivity {
         setContentView(R.layout.activity_game);
 
         storage = new StorageManager(this);
-        sound = new SoundManager();
+        sound = new SoundManager(this);
         prefs = storage.loadPreferences();
         sound.setEnabled(prefs.soundEnabled);
 
