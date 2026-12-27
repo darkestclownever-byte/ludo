@@ -84,3 +84,10 @@ Or in the app later, connect to `wss://api.kptyagi.store`. Server replies with `
 - Update: copy new files to `/opt/ludo-server`, run `sudo systemctl restart ludo-server`.
 - Logs: `journalctl -u ludo-server -n 200`.
 - Oracle reclaim risk: idle Always Free VMs can be reclaimed. Keep the service running and check the VM status in the Oracle console from time to time.
+
+## Voice (LiveKit media server)
+The game server only issues voice tokens. Audio goes to a separate LiveKit server (second Oracle VM).
+Set these env vars for `ludo-server` (never commit them):
+- `LIVEKIT_URL` = `wss://rtc.kptyagi.store`
+- `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` = the pair from `livekit-server generate-keys` on the media VM.
+Without them, `voice_token` returns `voice_unavailable` and the game still works without voice.

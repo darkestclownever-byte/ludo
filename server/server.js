@@ -4,6 +4,7 @@
 
 const { WebSocketServer } = require('ws');
 const crypto = require('crypto');
+const { AccessToken, TrackSource } = require('livekit-server-sdk');
 
 const PORT = parseInt(process.env.PORT || '8080', 10);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -14,6 +15,10 @@ const HEARTBEAT_MS = 30 * 1000;
 // If a player leaves or drops during a live match, the rest get this long before it auto-aborts.
 const ABORT_MS = parseInt(process.env.ABORT_MS || String(60 * 1000), 10);
 const MODE_SIZE = { '1v1': 2, '2v2': 4, '4p': 4, quick: 2 };
+// LiveKit media server for voice. Keys stay on the server; clients only get a short-lived token.
+const LIVEKIT_URL = process.env.LIVEKIT_URL || '';
+const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY || '';
+const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || '';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const rooms = new Map();   // code -> room { code, mode, size, members[], lastActive, started }
@@ -159,6 +164,32 @@ function findMatch(client, mode) {
   }
 }
 
+// One LiveKit room per started match. Each player gets a token that lets them send and receive mic audio only.
+function voiceToken(client) {
+  const room = client.roomCode ? rooms.get(client.roomCode) : null;
+  if (!room || !room.started) return send(client, { type: 'error', message: 'not_in_started_room' });
+  if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
+    return send(client, { type: 'error', message: 'voice_unavailable' });
+  }
+  const roomName = 'ludo-' + room.code;
+  const at = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
+    identity: String(client.id),
+    name: client.name,
+    ttl: '2h',
+  });
+  at.addGrant({
+    roomJoin: true,
+    room: roomName,
+    canPublish: true,
+    canPublishSources: [TrackSource.MICROPHONE],
+    canSubscribe: true,
+    canPublishData: false,
+  });
+  at.toJwt()
+    .then((token) => send(client, { type: 'voice_token', url: LIVEKIT_URL, room: roomName, token }))
+    .catch(() => send(client, { type: 'error', message: 'voice_unavailable' }));
+}
+
 function relay(client, type, payload) {
   const room = client.roomCode ? rooms.get(client.roomCode) : null;
   if (!room || !room.started) return send(client, { type: 'error', message: 'not_in_started_room' });
@@ -227,6 +258,8 @@ wss.on('connection', (ws) => {
         room.lastActive = Date.now();
         return send(target, { type: 'voice', from: client.id, payload: msg.payload });
       }
+      case 'voice_token':
+        return voiceToken(client);
       case 'chat': {
         const text = String(msg.text || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 200);
         if (!text) return undefined;
