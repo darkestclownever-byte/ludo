@@ -195,6 +195,8 @@ public class LudoBoardView extends View {
      * Off by default. The code still draws tracks, pawns and houses on top.
      */
     private static final boolean BOARD_ART_ENABLED = false;
+    /** House dice are drawn in the seat cards now; set true to draw them on the board again. */
+    private static final boolean HOUSE_DICE_ON_BOARD = false;
 
     private void drawBoardArt(Canvas canvas) {
         if (boardArt == null) {
@@ -514,7 +516,9 @@ public class LudoBoardView extends View {
             hit.set(x + cellSize * 0.42f, y + cellSize * 0.94f, x + cellSize * 5.58f, y + cellSize * 2.38f);
 
             // 4. Player's OWN dice right below their name (+ left status pill, right progress dots)
-            drawHouseDiceRow(canvas, x, y, c, p, player, isActive, tokensPerPlayer, now, pulse);
+            if (HOUSE_DICE_ON_BOARD) {
+                drawHouseDiceRow(canvas, x, y, c, p, player, isActive, tokensPerPlayer, now, pulse);
+            }
 
             // Subtle divider line separating Name+Dice header from the 4 resting pawns
             strokePaint.setColor(player != null
