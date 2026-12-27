@@ -832,15 +832,21 @@ public class GameActivity extends AppCompatActivity {
             return;
         }
 
-        card.setAlpha(1f);
-        topTv.setText(shortName(found.name));
+        // Eliminated (3 missed turns): name gets an OUT tag and the card is dimmed.
+        card.setAlpha(found.eliminated ? 0.6f : 1f);
+        topTv.setText(shortName(found.name) + (found.eliminated ? " OUT" : ""));
         boolean darkText = (color == PlayerColor.YELLOW);
         topTv.setTextColor(darkText ? 0xFF3B2500 : 0xFFFFFFFF);
 
         if (statusTv != null) {
             boolean isWaiting = (found.kind == PlayerKind.HUMAN && online && color != myColor);
-            statusTv.setText(isWaiting ? "● Waiting..." : "● Online");
-            statusTv.setTextColor(isWaiting ? (darkText ? 0xAA3B2500 : 0xCCDDF0) : 0xFF00FF44);
+            if (found.eliminated) {
+                statusTv.setText("● Out");
+                statusTv.setTextColor(0xFFFF5555);
+            } else {
+                statusTv.setText(isWaiting ? "● Waiting..." : "● Online");
+                statusTv.setTextColor(isWaiting ? (darkText ? 0xAA3B2500 : 0xCCDDF0) : 0xFF00FF44);
+            }
         }
 
         subTv.setText("6s:" + found.stats.sixesRolled + " C:" + found.stats.captures);
