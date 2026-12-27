@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/game_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -356,9 +357,16 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Spare space takes the leftover height, so the board stays square -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
         <!-- Banner ad -->
         <com.google.android.gms.ads.AdView
             android:id="@+id/ad_banner"
+            app:adSize="BANNER"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp" />
