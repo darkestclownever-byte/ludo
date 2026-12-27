@@ -134,7 +134,7 @@ public class LudoEngineTest {
         st.activePlayerIndex = 1;
 
         RollResult r = LudoEngine.applyRoll(st, 2);
-        MoveResult m = LudoEngine.applyMove(r.state, "yellow-0");
+        MoveResult m = LudoEngine.applyMove(r.state, "blue-0");
         assertEquals(1, m.capturedTokens.size());
         assertEquals("red-0", m.capturedTokens.get(0).id);
         assertEquals(LudoBoard.BASE_STEP, m.state.players.get(0).tokens.get(0).step);
@@ -150,7 +150,7 @@ public class LudoEngineTest {
         st.activePlayerIndex = 1;
 
         RollResult r = LudoEngine.applyRoll(st, 2);
-        MoveResult m = LudoEngine.applyMove(r.state, "yellow-0");
+        MoveResult m = LudoEngine.applyMove(r.state, "blue-0");
         assertTrue(m.enteredSafe);
         assertTrue(m.capturedTokens.isEmpty());
         assertEquals(8, m.state.players.get(0).tokens.get(0).step);
