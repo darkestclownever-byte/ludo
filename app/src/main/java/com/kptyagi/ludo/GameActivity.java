@@ -1003,7 +1003,6 @@ public class GameActivity extends AppCompatActivity {
             }
             PlayerState roller = LudoEngine.getActivePlayer(gameState);
             PlayerColor rollerColor = roller.color;
-            String rollerName = roller.name;
 
             RollResult res = LudoEngine.applyRoll(gameState, rolled);
             lastDisplayedDice = res.dice;
@@ -1031,7 +1030,6 @@ public class GameActivity extends AppCompatActivity {
 
             if (res.noMovesSkipped) {
                 sound.playSkip();
-                showToast(rollerName + " rolled " + res.dice + " — no moves", 0xEB2B1D12, 1600L);
                 renderAll();
                 handler.postDelayed(() -> {
                     gameState = res.state;
@@ -1048,9 +1046,6 @@ public class GameActivity extends AppCompatActivity {
             busy = false;
             renderAll();
 
-            if (res.dice == 6) {
-                showToast("Six! Bonus roll after moving.", 0xF0CA8A04, 1700L);
-            }
 
             PlayerState activeAfter = LudoEngine.getActivePlayer(gameState);
             if (activeAfter.kind == PlayerKind.HUMAN

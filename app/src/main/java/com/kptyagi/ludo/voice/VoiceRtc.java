@@ -63,6 +63,8 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
         RtpTransceiver transceiver;
         AudioTrack remoteAudio;
         boolean remoteSet = false;
+        boolean offered = false;
+        boolean helloReplied = false;
         final List<IceCandidate> pendingIce = new ArrayList<>();
 
         Peer(int id) {
@@ -91,9 +93,10 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
         audioManager.setSpeakerphoneOn(true);
         initFactory();
         if (factory == null) return;
+        // The other phone may not have opened its game screen yet, so each side announces itself.
+        // The lower id always makes the offer once the other side answers the hello.
         for (int id : colorOf.keySet()) {
-            Peer p = peerFor(id);
-            if (myId < id) makeOffer(p);
+            sendSignal(id, "hello", null, null);
         }
     }
 
@@ -144,8 +147,18 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
     /** Handles an offer, answer or ICE candidate relayed from another player. Runs on the main thread. */
     public void onSignal(int from, JSONObject payload) {
         if (!running || payload == null || !colorOf.containsKey(from)) return;
-        Peer p = peerFor(from);
         String kind = payload.optString("kind");
+        if ("hello".equals(kind)) {
+            Peer hp = peerFor(from);
+            if (myId < from) {
+                if (!hp.offered) makeOffer(hp);
+            } else if (!hp.helloReplied) {
+                hp.helloReplied = true;
+                sendSignal(from, "hello", null, null);
+            }
+            return;
+        }
+        Peer p = peerFor(from);
         if ("offer".equals(kind)) {
             String sdp = payload.optString("sdp", "");
             p.pc.setRemoteDescription(new NoopSdp() {
@@ -219,6 +232,7 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
     }
 
     private void makeOffer(Peer p) {
+        p.offered = true;
         p.pc.createOffer(new NoopSdp() {
             @Override
             public void onCreateSuccess(SessionDescription sdp) {
