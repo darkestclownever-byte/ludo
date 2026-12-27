@@ -43,6 +43,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".StatsActivity"
+            android:exported="false"
+            android:label="@string/stats_title"
+            android:theme="@style/Theme.Ludo" />
+
+        <activity
             android:name=".LobbyActivity"
             android:exported="false"
             android:label="@string/online_battle"

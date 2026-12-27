@@ -155,6 +155,9 @@ public class MainActivity extends AppCompatActivity {
             finish();
         });
 
+        findViewById(R.id.btn_stats).setOnClickListener(v ->
+                startActivity(new Intent(this, StatsActivity.class)));
+
         findViewById(R.id.btn_setup_guide).setOnClickListener(v ->
                 DialogHelper.showGuideDialog(this, prefs, storage.loadStats(), new DialogHelper.SettingsCallback() {
                     @Override
@@ -279,6 +282,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.card_rules).setBackgroundResource(cardRes);
         findViewById(R.id.banner_resume).setBackgroundResource(cardRes);
         findViewById(R.id.btn_setup_guide).setBackgroundResource(cardRes);
+        findViewById(R.id.btn_stats).setBackgroundResource(cardRes);
         findViewById(R.id.btn_setup_theme).setBackgroundResource(cardRes);
         findViewById(R.id.btn_preset_1v3).setBackgroundResource(cardRes);
         findViewById(R.id.btn_preset_2p).setBackgroundResource(cardRes);
@@ -291,6 +295,7 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tv_rules_heading)).setTextColor(ink);
         ((TextView) findViewById(R.id.tv_package_info)).setTextColor(muted);
         ((Button) findViewById(R.id.btn_setup_guide)).setTextColor(ink);
+        ((Button) findViewById(R.id.btn_stats)).setTextColor(ink);
         ((Button) findViewById(R.id.btn_setup_theme)).setTextColor(ink);
         ((Button) findViewById(R.id.btn_preset_1v3)).setTextColor(ink);
         ((Button) findViewById(R.id.btn_preset_2p)).setTextColor(ink);
