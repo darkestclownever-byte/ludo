@@ -135,6 +135,8 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
 
     @Override
     public void onMicChanged(boolean micOn) {
+        Log.d(TAG, "mic " + (micOn ? "ON" : "OFF") + " running=" + running
+                + " localTrack=" + (localTrack != null) + " peers=" + peers.size());
         if (!running) return;
         if (micOn) ensureLocalTrack();
         if (localTrack != null) localTrack.setEnabled(micOn);
@@ -228,7 +230,12 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
     }
 
     private void ensureLocalTrack() {
-        if (localTrack != null || factory == null || !voice.hasMicPermission()) return;
+        if (localTrack != null) return;
+        if (factory == null || !voice.hasMicPermission()) {
+            Log.d(TAG, "no mic track: factory=" + (factory != null) + " permission=" + voice.hasMicPermission());
+            return;
+        }
+        Log.d(TAG, "creating local mic track");
         localSource = factory.createAudioSource(new MediaConstraints());
         localTrack = factory.createAudioTrack("ludo_mic", localSource);
         localTrack.setEnabled(voice.isMicOn());

@@ -105,7 +105,10 @@ public final class VoiceChatManager {
      * in which case the caller should request RECORD_AUDIO first.
      */
     public boolean toggleMic() {
-        if (!micPermissionGranted) return false;
+        if (!micPermissionGranted) {
+            android.util.Log.d("LudoVoice", "toggleMic refused: permission not granted in state");
+            return false;
+        }
         micOn = !micOn;
         transport.onMicChanged(micOn);
         notifyListeners();
