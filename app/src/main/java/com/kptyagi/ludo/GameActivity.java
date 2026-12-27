@@ -47,6 +47,7 @@ import com.kptyagi.ludo.ui.DiceView;
 import com.kptyagi.ludo.ui.LudoBoardView;
 import com.kptyagi.ludo.voice.VoiceChatManager;
 import com.kptyagi.ludo.voice.VoiceOverlayController;
+import com.kptyagi.ludo.voice.VoiceRtc;
 
 import android.Manifest;
 import android.app.AlertDialog;
@@ -115,6 +116,7 @@ public class GameActivity extends AppCompatActivity {
     private FrameLayout boardFrame;
     private final VoiceChatManager voiceChat = new VoiceChatManager();
     private VoiceOverlayController voiceOverlay;
+    private VoiceRtc voiceRtc; // live WebRTC audio between online phones
     private final java.util.Map<PlayerColor, com.kptyagi.ludo.ui.DiceView> seatDice = new java.util.EnumMap<>(PlayerColor.class);
     private final ActivityResultLauncher<String> micPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -299,6 +301,21 @@ public class GameActivity extends AppCompatActivity {
         voiceOverlay = new VoiceOverlayController(this, seatSlots, voiceChat,
                 this::requestMicPermissionThenToggle);
         voiceOverlay.attach(colors, local);
+        if (online && myColor != null && voiceRtc == null) {
+            voiceRtc = new VoiceRtc(this, voiceChat, (toId, payload) -> {
+                JSONObject m = new JSONObject();
+                try {
+                    m.put("type", "voice");
+                    m.put("to", toId);
+                    m.put("payload", payload);
+                } catch (Exception ignored) {
+                    return;
+                }
+                OnlineSession.send(m);
+            });
+            voiceChat.setTransport(voiceRtc);
+            voiceRtc.start(seatColor, OnlineSession.myId());
+        }
     }
 
     private void requestMicPermissionThenToggle() {
@@ -347,6 +364,11 @@ public class GameActivity extends AppCompatActivity {
         }
         sound.release();
         if (voiceOverlay != null) voiceOverlay.detach();
+        if (voiceRtc != null) {
+            voiceChat.setTransport(VoiceChatManager.Transport.NONE);
+            voiceRtc.stop();
+            voiceRtc = null;
+        }
     }
 
     private void bindViews() {
@@ -1246,6 +1268,11 @@ public class GameActivity extends AppCompatActivity {
             case "strike":
                 remoteQueue.add(msg);
                 scheduleDrain(0);
+                break;
+            case "voice":
+                if (voiceRtc != null) {
+                    voiceRtc.onSignal(msg.optInt("from", -1), msg.optJSONObject("payload"));
+                }
                 break;
             case "abort_scheduled":
                 showAbortScheduled();

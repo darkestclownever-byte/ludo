@@ -218,6 +218,15 @@ wss.on('connection', (ws) => {
         room.abortTimer = null;
         return undefined;
       }
+      case 'voice': {
+        // WebRTC signaling (offer / answer / ICE): delivered only to the player named in `to`.
+        const room = client.roomCode ? rooms.get(client.roomCode) : null;
+        if (!room || !room.started || !msg.payload || typeof msg.payload !== 'object') return undefined;
+        const target = room.members.find((m) => m.id === Number(msg.to));
+        if (!target || target.id === client.id) return undefined;
+        room.lastActive = Date.now();
+        return send(target, { type: 'voice', from: client.id, payload: msg.payload });
+      }
       case 'chat': {
         const text = String(msg.text || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 200);
         if (!text) return undefined;
