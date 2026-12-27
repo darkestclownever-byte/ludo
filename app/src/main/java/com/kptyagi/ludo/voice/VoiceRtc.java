@@ -373,8 +373,18 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
             Log.d(TAG, "peer " + peer.id + " ICE " + state);
             if (state == PeerConnection.IceConnectionState.CONNECTED
                     || state == PeerConnection.IceConnectionState.COMPLETED) {
-                logAudioState(peer);
-                attachRemoteAudioFromReceivers(peer);
+                // Exceptions must not escape a WebRTC observer callback: the native
+                // side aborts the whole process (JNI "ExceptionCheck" fatal).
+                try {
+                    logAudioState(peer);
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "peer " + peer.id + " logAudioState failed: " + e);
+                }
+                try {
+                    attachRemoteAudioFromReceivers(peer);
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "peer " + peer.id + " attachRemoteAudio failed: " + e);
+                }
             }
         }
 
