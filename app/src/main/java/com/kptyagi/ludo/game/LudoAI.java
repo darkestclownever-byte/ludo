@@ -28,7 +28,7 @@ public final class LudoAI {
         if (LudoBoard.isSafeTrackIndex(trackIdx)) return 0;
         int threats = 0;
         for (PlayerState opponent : state.players) {
-            if (opponent.color == myColor || opponent.rank != null) continue;
+            if (opponent.color == myColor || opponent.rank != null || opponent.eliminated) continue;
             for (TokenState token : opponent.tokens) {
                 if (token.step < 0 || token.step > LudoBoard.MAX_OUTER_STEP) continue;
                 Integer oppIdx = LudoBoard.getTrackIndex(opponent.color, token.step);

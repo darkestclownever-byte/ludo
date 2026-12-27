@@ -95,6 +95,7 @@ public class GameActivity extends AppCompatActivity {
         public void run() {
             if (gameState != null && gameState.phase != GamePhase.FINISHED) {
                 updateHeaderTimer();
+                checkTurnTimer();
                 handler.postDelayed(this, 1000L);
             }
         }
@@ -216,6 +217,11 @@ public class GameActivity extends AppCompatActivity {
         }
     };
     private boolean animating = false;
+    // Turn clock: a human has TURN_LIMIT_MS to roll or move. Running out counts as a strike.
+    private static final long TURN_LIMIT_MS = 15_000L;
+    private long turnKey = -1L;
+    private long turnDeadlineMs = 0L;
+    private int autoTurnNumber = -1; // turn whose human was played by the computer after a timeout
     // Captured pawn slides back to base: time = BASE + PER_CELL * distance (in board cells).
     private long captureSlideMaxMs = 0L;
     private static final long CAPTURE_SLIDE_BASE_MS = 200L;
@@ -1230,6 +1236,7 @@ public class GameActivity extends AppCompatActivity {
         switch (msg.optString("type")) {
             case "roll":
             case "move":
+            case "strike":
                 remoteQueue.add(msg);
                 scheduleDrain(0);
                 break;
@@ -1301,6 +1308,15 @@ public class GameActivity extends AppCompatActivity {
         if (from == null || payload == null) return;
         if (LudoEngine.getActivePlayer(gameState).color != from) return;
 
+        if ("strike".equals(msg.optString("type"))) {
+            if (gameState.phase != GamePhase.AWAITING_ROLL && gameState.phase != GamePhase.AWAITING_MOVE) return;
+            PlayerState before = LudoEngine.getActivePlayer(gameState);
+            GameState next = LudoEngine.addStrike(gameState);
+            PlayerState after = playerByColor(next, before.color);
+            applyStrikeOutcome(next, before.name, after.strikes, after.eliminated, false);
+            return;
+        }
+
         if ("roll".equals(msg.optString("type"))) {
             if (gameState.phase != GamePhase.AWAITING_ROLL) return;
             int dice = payload.optInt("dice", 0);
@@ -1316,26 +1332,116 @@ public class GameActivity extends AppCompatActivity {
 
     private void scheduleAIIfNeeded() {
         if (gameState == null || gameState.phase == GamePhase.FINISHED || busy) return;
-        PlayerState active = LudoEngine.getActivePlayer(gameState);
-        if (active.kind != PlayerKind.AI) return;
+        if (!isComputerTurn()) return;
 
         float speed = prefs.fastAnimations ? 0.5f : 1f;
         if (gameState.phase == GamePhase.AWAITING_ROLL) {
             handler.postDelayed(() -> {
                 if (!busy && gameState != null && gameState.phase == GamePhase.AWAITING_ROLL
-                        && LudoEngine.getActivePlayer(gameState).kind == PlayerKind.AI) {
+                        && isComputerTurn()) {
                     performRoll();
                 }
             }, Math.round(520 * speed));
         } else if (gameState.phase == GamePhase.AWAITING_MOVE) {
             handler.postDelayed(() -> {
                 if (!busy && gameState != null && gameState.phase == GamePhase.AWAITING_MOVE
-                        && LudoEngine.getActivePlayer(gameState).kind == PlayerKind.AI) {
+                        && isComputerTurn()) {
                     String pick = LudoAI.chooseAIMove(gameState);
                     performMove(pick);
                 }
             }, Math.round(500 * speed));
         }
+    }
+
+    /** True when the computer plays the active seat: an AI seat, or a human whose turn timed out. */
+    private boolean isComputerTurn() {
+        if (gameState == null) return false;
+        PlayerState active = LudoEngine.getActivePlayer(gameState);
+        if (active.eliminated) return false;
+        return active.kind == PlayerKind.AI || autoTurnNumber == gameState.turnNumber;
+    }
+
+    /** Runs the 15-second clock for the active human. Online, only the active seat's own phone runs it. */
+    private void checkTurnTimer() {
+        if (gameState == null || aborted || gameState.phase == GamePhase.FINISHED) return;
+        boolean humanDecision = gameState.phase == GamePhase.AWAITING_ROLL
+                || gameState.phase == GamePhase.AWAITING_MOVE;
+        if (!humanDecision || busy || rolling || animating) {
+            turnKey = -1L; // clock restarts once the board is idle again
+            return;
+        }
+        PlayerState active = LudoEngine.getActivePlayer(gameState);
+        if (active.kind != PlayerKind.HUMAN || active.eliminated || isComputerTurn()) return;
+        if (online && active.color != myColor) return;
+
+        long key = gameState.turnNumber * 4L + gameState.phase.ordinal();
+        long now = SystemClock.elapsedRealtime();
+        if (key != turnKey) {
+            turnKey = key;
+            turnDeadlineMs = now + TURN_LIMIT_MS;
+            return;
+        }
+        if (now >= turnDeadlineMs) onTurnTimeout();
+    }
+
+    private void onTurnTimeout() {
+        turnKey = -1L;
+        PlayerState before = LudoEngine.getActivePlayer(gameState);
+        GameState next = LudoEngine.addStrike(gameState);
+        PlayerState after = playerByColor(next, before.color);
+        int strikes = after.strikes;
+        boolean out = after.eliminated;
+        if (online) {
+            JSONObject payload = new JSONObject();
+            try {
+                payload.put("color", before.color.id);
+                payload.put("strikes", strikes);
+                payload.put("eliminated", out);
+            } catch (Exception ignored) {
+            }
+            sendOnline("strike", payload);
+        }
+        applyStrikeOutcome(next, before.name, strikes, out, true);
+    }
+
+    /** Applies a strike locally (own timeout or one relayed from the active seat). */
+    private void applyStrikeOutcome(GameState next, String who, int strikes, boolean out, boolean ownTimeout) {
+        gameState = next;
+        sound.playSkip();
+        if (out) {
+            showToast(who + " is out after " + LudoEngine.MAX_STRIKES + " missed turns", 0xEEB91C1C, 2600L);
+        } else {
+            showToast(who + " ran out of time (" + strikes + "/" + LudoEngine.MAX_STRIKES
+                    + "). Computer played the turn", 0xEEB45309, 2400L);
+        }
+        if (ownTimeout && !out) autoTurnNumber = next.turnNumber;
+        renderAll();
+        if (next.phase == GamePhase.FINISHED) {
+            handleMatchOver();
+            return;
+        }
+        persistGame();
+        scheduleAIIfNeeded();
+    }
+
+    private void handleMatchOver() {
+        handler.removeCallbacks(timerRunnable);
+        if (online) sendOnline("game_over", new JSONObject());
+        storage.clearSavedGame();
+        storage.recordFinishedGame(gameState);
+        sound.playVictory();
+        confettiView.launch();
+        renderAll();
+        handler.postDelayed(() -> {
+            if (!AdManager.showInterstitial(this, this::showStandings)) showStandings();
+        }, 300L);
+    }
+
+    private static PlayerState playerByColor(GameState state, PlayerColor color) {
+        for (PlayerState p : state.players) {
+            if (p.color == color) return p;
+        }
+        return null;
     }
 
     private void showStandings() {

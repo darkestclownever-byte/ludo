@@ -172,9 +172,74 @@ public final class LudoEngine {
         int total = players.size();
         for (int offset = 1; offset <= total; offset++) {
             int idx = (currentIndex + offset) % total;
-            if (players.get(idx).rank == null) return idx;
+            if (players.get(idx).rank == null && !players.get(idx).eliminated) return idx;
         }
         return currentIndex;
+    }
+
+    public static final int MAX_STRIKES = 3;
+
+    /** Records one turn that ran out of time. Below MAX_STRIKES the computer plays that turn; at MAX_STRIKES the player is out. */
+    public static GameState addStrike(GameState input) {
+        GameState next = input.copy();
+        PlayerState active = getActivePlayer(next);
+        active.strikes += 1;
+        if (active.strikes < MAX_STRIKES) {
+            appendLog(next, active.color, LogKind.SKIP,
+                    active.name + " missed the turn (" + active.strikes + "/" + MAX_STRIKES + ")");
+            return next;
+        }
+        eliminatePlayer(next, active);
+        return next;
+    }
+
+    private static void eliminatePlayer(GameState next, PlayerState p) {
+        p.eliminated = true;
+        p.eliminatedTurn = next.turnNumber;
+        for (TokenState t : p.tokens) t.step = LudoBoard.BASE_STEP;
+        appendLog(next, p.color, LogKind.SYSTEM, p.name + " is out after " + MAX_STRIKES + " missed turns");
+
+        List<PlayerState> remaining = new ArrayList<>();
+        for (PlayerState q : next.players) {
+            if (q.rank == null && !q.eliminated) remaining.add(q);
+        }
+        if (remaining.size() >= 2) {
+            if (next.players.get(next.activePlayerIndex) == p) advanceTurnInPlace(next);
+            return;
+        }
+        if (remaining.size() == 1) {
+            PlayerState last = remaining.get(0);
+            last.rank = next.rankings.size() + 1;
+            next.rankings.add(last.color);
+        }
+        rankEliminatedPlayers(next);
+        next.endedAt = System.currentTimeMillis();
+        next.phase = GamePhase.FINISHED;
+        next.diceValue = null;
+        next.legalTokenIds = new ArrayList<>();
+        next.consecutiveSixes = 0;
+        String champName = next.rankings.isEmpty() ? "" : nameOf(next, next.rankings.get(0));
+        next.lastBanner = champName + " wins the match!";
+    }
+
+    /** Eliminated players take the places below everyone else; the one removed last ranks highest. */
+    private static void rankEliminatedPlayers(GameState next) {
+        List<PlayerState> outs = new ArrayList<>();
+        for (PlayerState p : next.players) {
+            if (p.eliminated && p.rank == null) outs.add(p);
+        }
+        outs.sort((a, b) -> Integer.compare(b.eliminatedTurn, a.eliminatedTurn));
+        for (PlayerState p : outs) {
+            p.rank = next.rankings.size() + 1;
+            next.rankings.add(p.color);
+        }
+    }
+
+    private static String nameOf(GameState state, PlayerColor color) {
+        for (PlayerState p : state.players) {
+            if (p.color == color) return p.name;
+        }
+        return color.label;
     }
 
     private static void advanceTurnInPlace(GameState state) {
@@ -342,7 +407,7 @@ public final class LudoEngine {
 
             List<PlayerState> remaining = new ArrayList<>();
             for (PlayerState p : next.players) {
-                if (p.rank == null) remaining.add(p);
+                if (p.rank == null && !p.eliminated) remaining.add(p);
             }
             if (remaining.size() <= 1) {
                 if (remaining.size() == 1) {
@@ -350,6 +415,7 @@ public final class LudoEngine {
                     last.rank = next.rankings.size() + 1;
                     next.rankings.add(last.color);
                 }
+                rankEliminatedPlayers(next);
                 next.endedAt = System.currentTimeMillis();
                 gameOver = true;
             }

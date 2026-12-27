@@ -192,6 +192,9 @@ public final class StorageManager {
                 po.put("kind", p.kind.id);
                 po.put("difficulty", p.difficulty.id);
                 if (p.rank != null) po.put("rank", p.rank);
+                po.put("strikes", p.strikes);
+                po.put("eliminated", p.eliminated);
+                po.put("eliminatedTurn", p.eliminatedTurn);
 
                 JSONObject so = new JSONObject();
                 so.put("rolls", p.stats.rolls);
@@ -302,14 +305,18 @@ public final class StorageManager {
                             to.getInt("step")));
                 }
                 Integer rank = po.has("rank") ? po.getInt("rank") : null;
-                g.players.add(new PlayerState(
+                PlayerState ps = new PlayerState(
                         PlayerColor.fromId(po.getString("color")),
                         po.getString("name"),
                         PlayerKind.fromId(po.optString("kind", "human")),
                         AIDifficulty.fromId(po.optString("difficulty", "medium")),
                         tokens,
                         rank,
-                        st));
+                        st);
+                ps.strikes = po.optInt("strikes", 0);
+                ps.eliminated = po.optBoolean("eliminated", false);
+                ps.eliminatedTurn = po.optInt("eliminatedTurn", 0);
+                g.players.add(ps);
             }
 
             g.log = new ArrayList<>();
