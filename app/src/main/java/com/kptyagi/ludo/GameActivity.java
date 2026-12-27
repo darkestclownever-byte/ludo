@@ -216,6 +216,8 @@ public class GameActivity extends AppCompatActivity {
         }
     };
     private boolean animating = false;
+    // Duration of a captured pawn sliding back to base (before the state is committed).
+    private static final long CAPTURE_SLIDE_MS = 420L;
     private boolean busy = false;
     private int lastDisplayedDice = 6;
     private int toastToken = 0;
@@ -1093,7 +1095,14 @@ public class GameActivity extends AppCompatActivity {
             boardView.triggerCaptureBurst(res.color, res.toStep);
             showToast("Captured! Bonus roll earned!", 0xEEB91C1C, 2200L);
             for (CapturedToken victim : res.capturedTokens) {
-                boardView.setAnimatedStep(victim.id, LudoBoard.BASE_STEP);
+                int victimSlot = 0;
+                for (PlayerState ps : res.state.players) {
+                    for (TokenState ts : ps.tokens) {
+                        if (ts.id.equals(victim.id)) victimSlot = ts.slot;
+                    }
+                }
+                boardView.startSlideAnimation(victim.id, victim.color, victimSlot, victim.fromStep,
+                        Math.round(CAPTURE_SLIDE_MS * speed));
             }
         } else if (res.finishedToken) {
             sound.playFinish();
@@ -1136,7 +1145,7 @@ public class GameActivity extends AppCompatActivity {
                 renderAll();
                 scheduleAIIfNeeded();
             }
-        }, Math.round(res.capturedTokens.isEmpty() ? 60 * speed : 220 * speed));
+        }, Math.round(res.capturedTokens.isEmpty() ? 60 * speed : CAPTURE_SLIDE_MS * speed + 40));
     }
 
     // ---- online match helpers ------------------------------------------------

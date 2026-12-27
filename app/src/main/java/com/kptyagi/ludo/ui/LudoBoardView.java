@@ -134,16 +134,33 @@ public class LudoBoardView extends View {
     private long rollStartMs = 0L;
     private int shownRollingFace = 6;
     private long lastFaceSwitchMs = 0L;
-    // Smooth hop tween for the moving pawn: glides cell to cell, lifts in a sine arc per hop.
-    @Nullable
-    private String hopTokenId = null;
-    @Nullable
-    private PlayerColor hopColor = null;
-    private int hopSlot = 0;
-    private int hopStart = LudoBoard.BASE_STEP;
-    private int[] hopPath = new int[0];
-    private long hopHopMs = 160L;
-    private long hopStartMs = 0L;
+    // Pawn tweens: the moving pawn hops cell to cell (arc), a captured pawn slides back to base (no arc).
+    private static final class Tween {
+        final PlayerColor color;
+        final int slot;
+        final int startStep;
+        final int[] path;
+        final long perHopMs;
+        final long startMs;
+        final boolean arc;
+
+        Tween(PlayerColor color, int slot, int startStep, int[] path, long perHopMs, long startMs, boolean arc) {
+            this.color = color;
+            this.slot = slot;
+            this.startStep = startStep;
+            this.path = path;
+            this.perHopMs = perHopMs;
+            this.startMs = startMs;
+            this.arc = arc;
+        }
+    }
+
+    private static final class TweenPose {
+        float x, y, lift;
+        int eff;
+    }
+
+    private final Map<String, Tween> tweens = new HashMap<>();
     @Nullable
     private PlayerColor lastMoveColor = null;
     private int lastMoveStep = -1;
@@ -286,8 +303,14 @@ public class LudoBoardView extends View {
 
     public void clearAnimatedSteps() {
         animatedSteps.clear();
-        hopTokenId = null;
-        hopPath = new int[0];
+        tweens.clear();
+        invalidate();
+    }
+
+    /** Slides a captured pawn from its track cell back to its base slot. Ends on clearAnimatedSteps(). */
+    public void startSlideAnimation(String tokenId, PlayerColor color, int slot, int fromStep, long durationMs) {
+        tweens.put(tokenId, new Tween(color, slot, fromStep, new int[]{LudoBoard.BASE_STEP},
+                Math.max(1L, durationMs), SystemClock.uptimeMillis(), false));
         invalidate();
     }
 
@@ -297,15 +320,30 @@ public class LudoBoardView extends View {
      */
     public void startHopAnimation(String tokenId, PlayerColor color, int slot, int fromStep,
                                   List<Integer> path, long perHopMs) {
-        hopTokenId = tokenId;
-        hopColor = color;
-        hopSlot = slot;
-        hopStart = fromStep;
-        hopPath = new int[path.size()];
-        for (int i = 0; i < hopPath.length; i++) hopPath[i] = path.get(i);
-        hopHopMs = Math.max(1L, perHopMs);
-        hopStartMs = SystemClock.uptimeMillis();
+        int[] arr = new int[path.size()];
+        for (int i = 0; i < arr.length; i++) arr[i] = path.get(i);
+        tweens.put(tokenId, new Tween(color, slot, fromStep, arr,
+                Math.max(1L, perHopMs), SystemClock.uptimeMillis(), true));
         invalidate();
+    }
+
+    private TweenPose poseOf(Tween t, long now) {
+        int n = t.path.length;
+        float prog = Math.min(1f, (now - t.startMs) / (float) (t.perHopMs * n));
+        float seg = prog * n;
+        int idx = Math.min((int) seg, n - 1);
+        float frac = (prog >= 1f) ? 1f : (seg - idx);
+        int from = (idx == 0) ? t.startStep : t.path[idx - 1];
+        int to = t.path[idx];
+        Point a = LudoBoard.getTokenBoardPoint(t.color, from, t.slot);
+        Point b = LudoBoard.getTokenBoardPoint(t.color, to, t.slot);
+        TweenPose p = new TweenPose();
+        p.x = a.x + (b.x - a.x) * frac;
+        p.y = a.y + (b.y - a.y) * frac;
+        p.lift = t.arc ? (float) Math.sin(Math.PI * frac) : 0f;
+        p.eff = to;
+        if (prog < 1f) postInvalidateOnAnimation();
+        return p;
     }
 
     public void triggerCaptureBurst(PlayerColor color, int step) {
@@ -1007,26 +1045,11 @@ public class LudoBoardView extends View {
             legalSet.addAll(gameState.legalTokenIds);
         }
 
-        // Tween state for the moving pawn.
-        boolean hasHop = hopTokenId != null && hopPath.length > 0 && hopColor != null;
-        int hopEff = LudoBoard.BASE_STEP;
-        float hopX = 0f, hopY = 0f, hopLift = 0f;
-        if (hasHop) {
-            int n = hopPath.length;
-            long elapsed = SystemClock.uptimeMillis() - hopStartMs;
-            float prog = Math.min(1f, elapsed / (float) (hopHopMs * n));
-            float seg = prog * n;
-            int idx = Math.min((int) seg, n - 1);
-            float frac = (prog >= 1f) ? 1f : (seg - idx);
-            int from = (idx == 0) ? hopStart : hopPath[idx - 1];
-            int to = hopPath[idx];
-            Point a = LudoBoard.getTokenBoardPoint(hopColor, from, hopSlot);
-            Point b = LudoBoard.getTokenBoardPoint(hopColor, to, hopSlot);
-            hopX = a.x + (b.x - a.x) * frac;
-            hopY = a.y + (b.y - a.y) * frac;
-            hopLift = (float) Math.sin(Math.PI * frac);
-            hopEff = to;
-            if (prog < 1f) postInvalidateOnAnimation();
+        // Poses for pawns that are currently moving or sliding.
+        Map<String, TweenPose> poses = new HashMap<>();
+        long nowMs = SystemClock.uptimeMillis();
+        for (Map.Entry<String, Tween> e : tweens.entrySet()) {
+            poses.put(e.getKey(), poseOf(e.getValue(), nowMs));
         }
 
         Map<String, List<TokenState>> groups = new HashMap<>();
@@ -1035,7 +1058,8 @@ public class LudoBoardView extends View {
 
         for (PlayerState player : gameState.players) {
             for (TokenState token : player.tokens) {
-                int eff = (hasHop && token.id.equals(hopTokenId)) ? hopEff
+                TweenPose tp = poses.get(token.id);
+                int eff = (tp != null) ? tp.eff
                         : animatedSteps.containsKey(token.id) ? animatedSteps.get(token.id) : token.step;
                 effSteps.put(token.id, eff);
                 String key = LudoBoard.getCellKey(token.color, eff, token.slot);
@@ -1064,8 +1088,9 @@ public class LudoBoardView extends View {
                 List<TokenState> g = groups.get(key);
                 int idxInGroup = g.indexOf(token);
                 Point pt = LudoBoard.getTokenBoardPoint(token.color, eff, token.slot);
-                boolean isHopping = hasHop && token.id.equals(hopTokenId);
-                if (isHopping) pt = new Point(hopX, hopY);
+                TweenPose tp = poses.get(token.id);
+                boolean isHopping = tp != null;
+                if (isHopping) pt = new Point(tp.x, tp.y);
                 ClusterLayout layout = LudoBoard.getClusterLayout(g.size(), idxInGroup);
                 boolean isLegal = legalSet.contains(token.id);
                 Integer tIdx = LudoBoard.getTrackIndex(token.color, eff);
@@ -1090,8 +1115,10 @@ public class LudoBoardView extends View {
             float cy = boardTop + rt.boardY * cellSize;
             float sc = rt.scale;
             if (rt.isHopping) {
-                sc *= 1f + 0.18f * hopLift;
-                cy -= cellSize * 0.34f * hopLift;
+                TweenPose tp = poses.get(rt.token.id);
+                float lift = (tp != null) ? tp.lift : 0f;
+                sc *= 1f + 0.18f * lift;
+                cy -= cellSize * 0.34f * lift;
             } else if (rt.isLegal) {
                 cy -= cellSize * 0.065f * pulse;
             }
