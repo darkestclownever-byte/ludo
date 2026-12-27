@@ -194,7 +194,7 @@ public class LudoBoardView extends View {
      * Test switch: draws res/drawable-nodpi/board_art.jpg as the board base.
      * Off by default. The code still draws tracks, pawns and houses on top.
      */
-    private static final boolean BOARD_ART_ENABLED = true;
+    private static final boolean BOARD_ART_ENABLED = false;
 
     private void drawBoardArt(Canvas canvas) {
         if (boardArt == null) {
