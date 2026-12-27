@@ -325,6 +325,13 @@ public class GameActivity extends AppCompatActivity {
         rootLayout = findViewById(R.id.game_root);
         boardView = findViewById(R.id.board_view);
         boardFrame = findViewById(R.id.board_frame);
+        // Keep the board square (width x width) and let the leftover space sit below it.
+        boardFrame.post(() -> {
+            LinearLayout.LayoutParams blp = (LinearLayout.LayoutParams) boardFrame.getLayoutParams();
+            blp.height = boardFrame.getWidth();
+            blp.weight = 0f;
+            boardFrame.setLayoutParams(blp);
+        });
         diceView = findViewById(R.id.dice_view);
         confettiView = findViewById(R.id.confetti_view);
 
@@ -493,8 +500,8 @@ public class GameActivity extends AppCompatActivity {
 
         tvGameTitle.setTextColor(ink);
         tvTurnMeta.setTextColor(muted);
-        tvBannerTitle.setTextColor(ink);
-        tvBannerSubtitle.setTextColor(muted);
+        tvBannerTitle.setTextColor(0xFF3B2500);
+        tvBannerSubtitle.setTextColor(0xFF3B2500);
         tvRollsLabel.setTextColor(muted);
         tvLeaderChip.setTextColor(ink);
         tvActiveName.setTextColor(ink);
@@ -512,9 +519,9 @@ public class GameActivity extends AppCompatActivity {
         tvFeedHeader.setTextColor(ink);
         tvFeedRules.setTextColor(muted);
 
-        panelTurnBanner.setBackgroundResource(cardRes);
+        panelTurnBanner.setBackgroundResource(R.drawable.bg_gold_pill);
         panelRecentRolls.setBackgroundResource(cardRes);
-        panelControls.setBackgroundResource(cardRes);
+        panelControls.setBackground(null);
         panelMatchStats.setBackgroundResource(cardRes);
         panelFeed.setBackgroundResource(cardRes);
 
@@ -789,14 +796,19 @@ public class GameActivity extends AppCompatActivity {
                 ? ("#" + found.rank)
                 : (finished + "/" + found.tokens.size());
         topTv.setText("● " + shortName(found.name) + " " + rightMark);
-        topTv.setTextColor(emerald ? 0xFFF6F0E1 : 0xFFF5E6C4);
+        // Seat cards are colored by player; text is white (dark on yellow).
+        boolean darkText = (color == PlayerColor.YELLOW);
+        topTv.setTextColor(darkText ? 0xFF3B2500 : 0xFFFFFFFF);
 
         subTv.setText("6s:" + found.stats.sixesRolled + " C:" + found.stats.captures + " L:" + found.stats.timesCaptured);
-        subTv.setTextColor(emerald ? 0xFFBFD0C6 : 0xFFC9A96A);
+        subTv.setTextColor(darkText ? 0xCC3B2500 : 0xE6FFFFFF);
 
         boolean isActive = (color == activeColor && gameState.phase != GamePhase.FINISHED);
-        bg.setColor(emerald ? (isActive ? 0xFF1D4637 : 0xFF15352A) : (isActive ? pal.soft : 0xFFFFFBF4));
-        bg.setStroke(dp(isActive ? 2 : 1), isActive ? pal.primary : (emerald ? 0x40D4AF37 : 0x3378522D));
+        bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{pal.primary, pal.primaryDark});
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(dp(isActive ? 3 : 2), 0xFFF7D774);
+        card.setAlpha(isActive ? 1f : 0.85f);
         card.setBackground(bg);
     }
 
