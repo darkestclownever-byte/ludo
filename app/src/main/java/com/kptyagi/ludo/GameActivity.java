@@ -47,7 +47,7 @@ import com.kptyagi.ludo.ui.DiceView;
 import com.kptyagi.ludo.ui.LudoBoardView;
 import com.kptyagi.ludo.voice.VoiceChatManager;
 import com.kptyagi.ludo.voice.VoiceOverlayController;
-import com.kptyagi.ludo.voice.VoiceRtc;
+import com.kptyagi.ludo.voice.LiveVoice;
 
 import android.Manifest;
 import android.app.AlertDialog;
@@ -116,7 +116,7 @@ public class GameActivity extends AppCompatActivity {
     private FrameLayout boardFrame;
     private final VoiceChatManager voiceChat = new VoiceChatManager();
     private VoiceOverlayController voiceOverlay;
-    private VoiceRtc voiceRtc; // live WebRTC audio between online phones
+    private LiveVoice liveVoice; // live voice between online phones through the LiveKit SFU
     private final java.util.Map<PlayerColor, com.kptyagi.ludo.ui.DiceView> seatDice = new java.util.EnumMap<>(PlayerColor.class);
     private boolean voiceStartPending = false; // waiting for the mic permission answer before voice starts
     private final ActivityResultLauncher<String> micPermissionLauncher =
@@ -125,7 +125,6 @@ public class GameActivity extends AppCompatActivity {
                 if (voiceStartPending) {
                     // Voice starts only after the answer, so the audio device is created with the permission known.
                     voiceStartPending = false;
-                    startVoiceRtc();
                     if (!granted) {
                         android.widget.Toast.makeText(this, R.string.mic_permission_denied,
                                 android.widget.Toast.LENGTH_LONG).show();
@@ -310,33 +309,39 @@ public class GameActivity extends AppCompatActivity {
         voiceOverlay = new VoiceOverlayController(this, seatSlots, voiceChat,
                 this::requestMicPermissionThenToggle);
         voiceOverlay.attach(colors, local);
-        if (online && myColor != null && voiceRtc == null) {
-            voiceRtc = new VoiceRtc(this, voiceChat, (toId, payload) -> {
-                JSONObject m = new JSONObject();
-                try {
-                    m.put("type", "voice");
-                    m.put("to", toId);
-                    m.put("payload", payload);
-                } catch (Exception ignored) {
-                    return;
-                }
-                OnlineSession.send(m);
-            });
-            voiceChat.setTransport(voiceRtc);
+        if (online && myColor != null && liveVoice == null) {
+            liveVoice = new LiveVoice(this, voiceChat, this::colorForIdentity);
+            voiceChat.setTransport(liveVoice);
+            // Listening works even if the player says no to the mic; the token is requested either way.
+            startVoiceRtc();
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                     == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 voiceChat.setMicPermissionGranted(true);
-                startVoiceRtc();
             } else {
-                // Ask once when the match opens; listening still works if the player says no.
                 voiceStartPending = true;
                 micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO);
             }
         }
     }
 
+    /** Maps a LiveKit identity (the player id from the server) to that player's seat color. */
+    private PlayerColor colorForIdentity(String identity) {
+        try {
+            return seatColor.get(Integer.parseInt(identity));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** Asks the game server for a LiveKit token for this match room. The reply is handled as "voice_token". */
     private void startVoiceRtc() {
-        if (voiceRtc != null) voiceRtc.start(seatColor, OnlineSession.myId());
+        JSONObject m = new JSONObject();
+        try {
+            m.put("type", "voice_token");
+        } catch (Exception ignored) {
+            return;
+        }
+        OnlineSession.send(m);
     }
 
     private void requestMicPermissionThenToggle() {
@@ -385,10 +390,10 @@ public class GameActivity extends AppCompatActivity {
         }
         sound.release();
         if (voiceOverlay != null) voiceOverlay.detach();
-        if (voiceRtc != null) {
+        if (liveVoice != null) {
             voiceChat.setTransport(VoiceChatManager.Transport.NONE);
-            voiceRtc.stop();
-            voiceRtc = null;
+            liveVoice.stop();
+            liveVoice = null;
         }
     }
 
@@ -1288,9 +1293,9 @@ public class GameActivity extends AppCompatActivity {
                 remoteQueue.add(msg);
                 scheduleDrain(0);
                 break;
-            case "voice":
-                if (voiceRtc != null) {
-                    voiceRtc.onSignal(msg.optInt("from", -1), msg.optJSONObject("payload"));
+            case "voice_token":
+                if (liveVoice != null) {
+                    liveVoice.connect(msg.optString("url"), msg.optString("token"));
                 }
                 break;
             case "abort_scheduled":
