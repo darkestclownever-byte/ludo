@@ -6,12 +6,14 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/smoke.js"
+    "test": "node test/smoke.js",
+    "test:voice": "node test/voice_token.js"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
+    "livekit-server-sdk": "^2.21.0",
     "ws": "^8.18.0"
   }
 }
