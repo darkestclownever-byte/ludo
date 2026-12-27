@@ -1,0 +1,67 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Carved wood crest frame inside adaptive safe zone -->
+    <path
+        android:fillColor="#472412"
+        android:strokeColor="#D4AF37"
+        android:strokeWidth="2.5"
+        android:pathData="M30,24 L78,24 A6,6 0 0,1 84,30 L84,78 A6,6 0 0,1 78,84 L30,84 A6,6 0 0,1 24,78 L24,30 A6,6 0 0,1 30,24 Z" />
+
+    <!-- Parchment interior -->
+    <path
+        android:fillColor="#FAF5E9"
+        android:pathData="M29,29 L79,29 L79,79 L29,79 Z" />
+
+    <!-- Four quadrant home yards -->
+    <path
+        android:fillColor="#D62828"
+        android:pathData="M30,30 L49,30 L49,49 L30,49 Z" />
+    <path
+        android:fillColor="#16803C"
+        android:pathData="M59,30 L78,30 L78,49 L59,49 Z" />
+    <path
+        android:fillColor="#E5A50A"
+        android:pathData="M59,59 L78,59 L78,78 L59,78 Z" />
+    <path
+        android:fillColor="#1E5CC7"
+        android:pathData="M30,59 L49,59 L49,78 L30,78 Z" />
+
+    <!-- Inner cream yard dots -->
+    <path
+        android:fillColor="#FFFBF2"
+        android:pathData="M35.5,35.5 L43.5,35.5 L43.5,43.5 L35.5,43.5 Z" />
+    <path
+        android:fillColor="#FFFBF2"
+        android:pathData="M64.5,35.5 L72.5,35.5 L72.5,43.5 L64.5,43.5 Z" />
+    <path
+        android:fillColor="#FFFBF2"
+        android:pathData="M64.5,64.5 L72.5,64.5 L72.5,72.5 L64.5,72.5 Z" />
+    <path
+        android:fillColor="#FFFBF2"
+        android:pathData="M35.5,64.5 L43.5,64.5 L43.5,72.5 L35.5,72.5 Z" />
+
+    <!-- Center finish triangles -->
+    <path
+        android:fillColor="#16803C"
+        android:pathData="M48,48 L60,48 L54,54 Z" />
+    <path
+        android:fillColor="#E5A50A"
+        android:pathData="M60,48 L60,60 L54,54 Z" />
+    <path
+        android:fillColor="#1E5CC7"
+        android:pathData="M60,60 L48,60 L54,54 Z" />
+    <path
+        android:fillColor="#D62828"
+        android:pathData="M48,60 L48,48 L54,54 Z" />
+
+    <!-- Gold rosette center -->
+    <path
+        android:fillColor="#FDE68A"
+        android:strokeColor="#78350F"
+        android:strokeWidth="1.2"
+        android:pathData="M54,49.5 A4.5,4.5 0 1,1 53.99,49.5 Z" />
+</vector>
