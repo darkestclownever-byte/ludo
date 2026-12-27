@@ -101,11 +101,9 @@ public final class LudoEngine {
             throw new IllegalArgumentException("Friend Battle needs all four players.");
         }
         if (!rules.teamMode && orderedEnabled.size() == 2) {
-            // 2 players sit in opposite (cross) houses only: Red-Yellow or Green-Blue.
-            int a = indexInOrder(orderedEnabled.get(0).color);
-            int b = indexInOrder(orderedEnabled.get(1).color);
-            if ((a + 2) % 4 != b) {
-                throw new IllegalArgumentException("2 players must sit in opposite houses (Red-Yellow or Green-Blue).");
+            // 2 players sit in opposite (cross) houses only: Red-Blue or Green-Yellow.
+            if (orderedEnabled.get(0).color.opposite() != orderedEnabled.get(1).color) {
+                throw new IllegalArgumentException("2 players must sit in opposite houses (Red-Blue or Green-Yellow).");
             }
         }
 

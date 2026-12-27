@@ -221,8 +221,8 @@ public class MainActivity extends AppCompatActivity {
         } else if ("2p".equals(preset)) {
             players.set(0, new PlayerConfig(PlayerColor.RED, "Player 1", PlayerKind.HUMAN, AIDifficulty.MEDIUM, true));
             players.set(1, new PlayerConfig(PlayerColor.GREEN, "Green", PlayerKind.AI, AIDifficulty.MEDIUM, false));
-            players.set(2, new PlayerConfig(PlayerColor.YELLOW, "Player 2", PlayerKind.HUMAN, AIDifficulty.MEDIUM, true));
-            players.set(3, new PlayerConfig(PlayerColor.BLUE, "Blue", PlayerKind.AI, AIDifficulty.MEDIUM, false));
+            players.set(2, new PlayerConfig(PlayerColor.YELLOW, "Gold", PlayerKind.AI, AIDifficulty.MEDIUM, false));
+            players.set(3, new PlayerConfig(PlayerColor.BLUE, "Player 2", PlayerKind.HUMAN, AIDifficulty.MEDIUM, true));
             rules.mode = BoardMode.CLASSIC;
         } else if ("4p".equals(preset)) {
             players.set(0, new PlayerConfig(PlayerColor.RED, "Red", PlayerKind.HUMAN, AIDifficulty.MEDIUM, true));
@@ -241,7 +241,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * 2 players must sit in opposite (cross) houses: Red-Yellow or Green-Blue.
+     * 2 players must sit in opposite (cross) houses: Red-Blue or Green-Yellow.
      * Side-by-side pairs are not allowed. 3 or 4 players have no such limit.
      */
     static boolean isValidSeatSet(List<PlayerConfig> list, boolean teamMode) {
@@ -253,7 +253,9 @@ public class MainActivity extends AppCompatActivity {
         }
         if (teamMode) return seats.size() == 4; // Friend Battle: all four seats
         if (seats.size() < 2) return false;
-        if (seats.size() == 2) return (seats.get(0) + 2) % 4 == seats.get(1);
+        if (seats.size() == 2) {
+            return PlayerColor.ORDER[seats.get(0)].opposite() == PlayerColor.ORDER[seats.get(1)];
+        }
         return true;
     }
 
@@ -359,7 +361,7 @@ public class MainActivity extends AppCompatActivity {
                 cfg.enabled = !cfg.enabled;
                 if (!isValidSeatSet(players, rules.teamMode)) {
                     cfg.enabled = wasEnabled;
-                    Toast.makeText(this, "2 players: only the opposite (cross) houses can play, Red-Yellow or Green-Blue",
+                    Toast.makeText(this, "2 players: only the opposite (cross) houses can play, Red-Blue or Green-Yellow",
                             Toast.LENGTH_SHORT).show();
                     return;
                 }

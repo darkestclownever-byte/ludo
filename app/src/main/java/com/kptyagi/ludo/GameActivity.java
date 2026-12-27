@@ -1203,9 +1203,9 @@ public class GameActivity extends AppCompatActivity {
         if (!OnlineSession.inMatch() || seats == null) return null;
         int count = seats.length();
         if (count != 2 && count != 4) return null;
-        // 2 players sit opposite (Red vs Gold), matching the local 2-player preset.
+        // 2 players sit opposite (Red vs Blue), matching the local 2-player preset.
         PlayerColor[] colors = count == 2
-                ? new PlayerColor[]{PlayerColor.RED, PlayerColor.YELLOW}
+                ? new PlayerColor[]{PlayerColor.RED, PlayerColor.BLUE}
                 : PlayerColor.ORDER;
 
         List<GameTypes.PlayerConfig> configs = new ArrayList<>();
