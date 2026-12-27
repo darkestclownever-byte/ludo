@@ -5,7 +5,6 @@ import android.content.Context;
 
 import com.google.android.gms.ads.AdError;
 import com.google.android.gms.ads.AdRequest;
-import com.google.android.gms.ads.AdSize;
 import com.google.android.gms.ads.AdView;
 import com.google.android.gms.ads.FullScreenContentCallback;
 import com.google.android.gms.ads.LoadAdError;
@@ -34,10 +33,11 @@ public final class AdManager {
         MobileAds.initialize(context.getApplicationContext(), status -> { });
     }
 
-    /** Loads a standard banner into the given view. */
+    /**
+     * Loads a standard banner into the given view. The ad unit ID and size come from the
+     * layout (app:adUnitId / app:adSize), because an AdView's unit ID can only be set once.
+     */
     public static void loadBanner(AdView view) {
-        view.setAdUnitId(BuildConfig.BANNER_AD_UNIT_ID);
-        view.setAdSize(AdSize.BANNER);
         view.loadAd(new AdRequest.Builder().build());
     }
 
