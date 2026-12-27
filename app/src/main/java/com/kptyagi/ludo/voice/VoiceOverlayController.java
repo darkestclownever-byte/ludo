@@ -2,12 +2,9 @@ package com.kptyagi.ludo.voice;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.view.View;
-import android.view.ViewTreeObserver;
-import android.widget.FrameLayout;
+import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 
@@ -15,43 +12,37 @@ import androidx.annotation.NonNull;
 
 import com.kptyagi.ludo.R;
 import com.kptyagi.ludo.game.GameTypes.PlayerColor;
-import com.kptyagi.ludo.ui.LudoBoardView;
 
 import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Places small mic / speaker controls right next to each player's name on the board.
+ * Puts small mic / speaker controls inside each player's seat card.
  *  - Every player gets a speaker button: tap to silence ONLY that player for you.
  *  - The local human additionally gets a mic button (toggles your microphone).
  *
- * Controls are children of {@code frame} (which wraps the board) and are repositioned
- * with translation after each board draw, so the board's own layout is never touched.
+ * Each control row is added to the seat slot container given for that color.
  */
 public final class VoiceOverlayController {
 
     private final Context context;
-    private final FrameLayout frame;
-    private final LudoBoardView board;
+    private final Map<PlayerColor, ViewGroup> slots;
     private final VoiceChatManager voice;
     private final Map<PlayerColor, LinearLayout> pills = new EnumMap<>(PlayerColor.class);
     private final Map<PlayerColor, ImageButton> speakerButtons = new EnumMap<>(PlayerColor.class);
     private ImageButton micButton;
-    private PlayerColor micColor;
-    private final ViewTreeObserver.OnDrawListener drawListener = this::reposition;
     private final VoiceChatManager.Listener stateListener = this::refreshIcons;
     private final Runnable onMicTap;
 
     /**
+     * @param slots    seat container per color; the controls for that player are added here
      * @param onMicTap called when the mic button is tapped while permission is missing,
      *                 so the Activity can request RECORD_AUDIO.
      */
-    public VoiceOverlayController(@NonNull Context context, @NonNull FrameLayout frame,
-                                  @NonNull LudoBoardView board, @NonNull VoiceChatManager voice,
-                                  @NonNull Runnable onMicTap) {
+    public VoiceOverlayController(@NonNull Context context, @NonNull Map<PlayerColor, ViewGroup> slots,
+                                  @NonNull VoiceChatManager voice, @NonNull Runnable onMicTap) {
         this.context = context;
-        this.frame = frame;
-        this.board = board;
+        this.slots = slots;
         this.voice = voice;
         this.onMicTap = onMicTap;
     }
@@ -59,6 +50,8 @@ public final class VoiceOverlayController {
     /** Build controls for the given players. Call once after the roster is known. */
     public void attach(@NonNull Iterable<PlayerColor> colors, PlayerColor localColor) {
         for (PlayerColor c : colors) {
+            ViewGroup slot = slots.get(c);
+            if (slot == null) continue;
             LinearLayout pill = buildPill();
             if (c != localColor) {
                 // You always hear yourself, so the speaker control is only for other players.
@@ -81,56 +74,26 @@ public final class VoiceOverlayController {
                 });
                 pill.addView(mic, 0, iconLp());
                 micButton = mic;
-                micColor = c;
             }
 
             pills.put(c, pill);
-            frame.addView(pill, new FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.WRAP_CONTENT,
-                    FrameLayout.LayoutParams.WRAP_CONTENT,
-                    Gravity.TOP | Gravity.START));
+            slot.addView(pill, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
         }
         voice.addListener(stateListener);
-        board.getViewTreeObserver().addOnDrawListener(drawListener);
         refreshIcons();
     }
 
     public void detach() {
         voice.removeListener(stateListener);
-        if (board.getViewTreeObserver().isAlive()) {
-            board.getViewTreeObserver().removeOnDrawListener(drawListener);
+        for (Map.Entry<PlayerColor, LinearLayout> e : pills.entrySet()) {
+            ViewGroup parent = (ViewGroup) e.getValue().getParent();
+            if (parent != null) parent.removeView(e.getValue());
         }
-        for (LinearLayout p : pills.values()) frame.removeView(p);
         pills.clear();
         speakerButtons.clear();
-    }
-
-    /** Place each pill just after its player's name, in board coordinates. */
-    private void reposition() {
-        for (Map.Entry<PlayerColor, LinearLayout> e : pills.entrySet()) {
-            RectF name = board.getHouseNameRect(e.getKey());
-            LinearLayout pill = e.getValue();
-            if (name.isEmpty()) {
-                pill.setVisibility(View.INVISIBLE);
-                continue;
-            }
-            pill.setVisibility(View.VISIBLE);
-            float pillW = pill.getWidth();
-            float pillH = pill.getHeight();
-            if (pillW == 0 || pillH == 0) {
-                // Not measured yet; measure once and try again on the next draw.
-                pill.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-                pillW = pill.getMeasuredWidth();
-                pillH = pill.getMeasuredHeight();
-            }
-            float x = name.right + dp(6);
-            if (x + pillW > board.getWidth()) {
-                x = board.getWidth() - pillW - dp(2);
-            }
-            float y = name.centerY() - pillH / 2f;
-            pill.setTranslationX(x);
-            pill.setTranslationY(y);
-        }
+        micButton = null;
     }
 
     private void refreshIcons() {
