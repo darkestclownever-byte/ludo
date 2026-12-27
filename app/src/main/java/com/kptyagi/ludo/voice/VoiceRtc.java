@@ -258,6 +258,26 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
         }, new MediaConstraints());
     }
 
+    /**
+     * onTrack does not fire on every phone (the offering side never got it in the logs),
+     * so once ICE is up we also read the remote audio track straight from the receivers.
+     * The mic state does not affect this: it is about the negotiated transceivers only.
+     */
+    private void attachRemoteAudioFromReceivers(Peer p) {
+        if (p.pc == null || p.remoteAudio != null) return;
+        for (RtpTransceiver t : p.pc.getTransceivers()) {
+            if (t.getMediaType() != MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO) continue;
+            MediaStreamTrack track = t.getReceiver().track();
+            if (track instanceof AudioTrack) {
+                p.remoteAudio = (AudioTrack) track;
+                p.remoteAudio.setEnabled(speakerOn(p.id));
+                Log.d(TAG, "peer " + p.id + " remote audio track (from receiver)");
+                return;
+            }
+        }
+        Log.d(TAG, "peer " + p.id + " no remote audio receiver yet");
+    }
+
     private void flushIce(Peer p) {
         for (IceCandidate c : p.pendingIce) p.pc.addIceCandidate(c);
         p.pendingIce.clear();
@@ -325,6 +345,10 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
 
         public void onIceConnectionChange(PeerConnection.IceConnectionState state) {
             Log.d(TAG, "peer " + peer.id + " ICE " + state);
+            if (state == PeerConnection.IceConnectionState.CONNECTED
+                    || state == PeerConnection.IceConnectionState.COMPLETED) {
+                attachRemoteAudioFromReceivers(peer);
+            }
         }
 
         public void onIceConnectionReceivingChange(boolean receiving) {
