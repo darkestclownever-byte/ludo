@@ -113,6 +113,7 @@ public class GameActivity extends AppCompatActivity {
     private FrameLayout boardFrame;
     private final VoiceChatManager voiceChat = new VoiceChatManager();
     private VoiceOverlayController voiceOverlay;
+    private final java.util.Map<PlayerColor, com.kptyagi.ludo.ui.DiceView> seatDice = new java.util.EnumMap<>(PlayerColor.class);
     private final ActivityResultLauncher<String> micPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
                 voiceChat.setMicPermissionGranted(granted);
@@ -394,6 +395,13 @@ public class GameActivity extends AppCompatActivity {
         boardView.setOnTokenClickListener(this::performMove);
         boardView.setOnDiceClickListener(color -> performRoll());
         diceView.setOnClickListener(v -> performRoll());
+        seatDice.put(PlayerColor.RED, findViewById(R.id.dice_seat_red));
+        seatDice.put(PlayerColor.GREEN, findViewById(R.id.dice_seat_green));
+        seatDice.put(PlayerColor.YELLOW, findViewById(R.id.dice_seat_yellow));
+        seatDice.put(PlayerColor.BLUE, findViewById(R.id.dice_seat_blue));
+        for (com.kptyagi.ludo.ui.DiceView sd : seatDice.values()) {
+            sd.setOnClickListener(v -> performRoll());
+        }
         btnRoll.setOnClickListener(v -> performRoll());
         btnStandings.setOnClickListener(v -> showStandings());
 
@@ -582,6 +590,14 @@ public class GameActivity extends AppCompatActivity {
                 ? gameState.diceValue
                 : (lastDiceByColor.containsKey(active.color) ? lastDiceByColor.get(active.color) : lastDisplayedDice);
         diceView.setDiceState(diceShown, rolling, canHumanRoll, active.color);
+        // House dice in each seat card: only the active player's die can be rolled.
+        for (java.util.Map.Entry<PlayerColor, com.kptyagi.ludo.ui.DiceView> e : seatDice.entrySet()) {
+            PlayerColor c = e.getKey();
+            boolean isActiveSeat = (c == active.color);
+            Integer last = lastDiceByColor.get(c);
+            int shown = last != null ? last : 1;
+            e.getValue().setDiceState(shown, rolling && isActiveSeat, canHumanRoll && isActiveSeat, c);
+        }
 
         // Turn banner & control deck dot + accents
         GradientDrawable bannerDotBg = new GradientDrawable();
