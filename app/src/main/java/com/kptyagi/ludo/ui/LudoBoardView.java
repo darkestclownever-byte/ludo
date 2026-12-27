@@ -194,7 +194,7 @@ public class LudoBoardView extends View {
      * Test switch: draws res/drawable-nodpi/board_art.jpg as the board base.
      * Off by default. The code still draws tracks, pawns and houses on top.
      */
-    private static final boolean BOARD_ART_ENABLED = false;
+    private static final boolean BOARD_ART_ENABLED = true;
 
     private void drawBoardArt(Canvas canvas) {
         if (boardArt == null) {
@@ -203,6 +203,11 @@ public class LudoBoardView extends View {
         }
         if (boardArt == null) return;
         tempRect.set(boardLeft, boardTop, boardLeft + boardSize, boardTop + boardSize);
+        // The art's 15x15 grid spans about 14px..706px of its 720px width. Scale so that
+        // grid lines up with the code grid (boardLeft..boardLeft+boardSize).
+        float s = boardSize / 692f;
+        float off = 14f * s;
+        tempRect.set(boardLeft - off, boardTop - off, boardLeft - off + 720f * s, boardTop - off + 720f * s);
         canvas.drawBitmap(boardArt, null, tempRect, null);
     }
 
@@ -414,10 +419,14 @@ public class LudoBoardView extends View {
         if (drawCornerYards(canvas, now, pulse)) {
             needsNextFrame = true;
         }
-        drawOuterTrack(canvas);
-        drawHomeLanes(canvas);
+        if (!BOARD_ART_ENABLED) {
+            drawOuterTrack(canvas);
+            drawHomeLanes(canvas);
+        }
         drawLastMoveHighlight(canvas);
-        drawCenterTriangles(canvas);
+        if (!BOARD_ART_ENABLED) {
+            drawCenterTriangles(canvas);
+        }
 
         if (gameState != null) {
             drawBlockadeHighlights(canvas);
@@ -459,13 +468,15 @@ public class LudoBoardView extends View {
             float sz = cellSize * 6f;
 
             // 1. Colored quadrant background
-            fillPaint.setShader(yardGradients.get(c));
-            canvas.drawRect(x, y, x + sz, y + sz, fillPaint);
-            fillPaint.setShader(null);
-
-            if (player == null) {
-                fillPaint.setColor(0x55201A15);
+            if (!BOARD_ART_ENABLED) {
+                fillPaint.setShader(yardGradients.get(c));
                 canvas.drawRect(x, y, x + sz, y + sz, fillPaint);
+                fillPaint.setShader(null);
+
+                if (player == null) {
+                    fillPaint.setColor(0x55201A15);
+                    canvas.drawRect(x, y, x + sz, y + sz, fillPaint);
+                }
             }
 
             if (isActive) {
@@ -487,8 +498,10 @@ public class LudoBoardView extends View {
             float cardRight = x + cellSize * 5.66f;
             float cardBottom = y + cellSize * 5.68f;
             tempRect.set(cardLeft, cardTop, cardRight, cardBottom);
-            fillPaint.setColor(player != null ? 0xFFFFFBF2 : 0xFFE8E1D4);
-            canvas.drawRoundRect(tempRect, cellSize * 0.42f, cellSize * 0.42f, fillPaint);
+            if (!BOARD_ART_ENABLED) {
+                fillPaint.setColor(player != null ? 0xFFFFFBF2 : 0xFFE8E1D4);
+                canvas.drawRoundRect(tempRect, cellSize * 0.42f, cellSize * 0.42f, fillPaint);
+            }
 
             strokePaint.setColor(player != null
                     ? ((p.deep & 0x00FFFFFF) | 0x3D000000)
