@@ -16,6 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.splashscreen.SplashScreen;
@@ -36,6 +37,7 @@ import com.kptyagi.ludo.game.GameTypes.UserPreferences;
 import com.kptyagi.ludo.game.StorageManager;
 import com.kptyagi.ludo.ui.DialogHelper;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -66,6 +68,7 @@ public class MainActivity extends AppCompatActivity {
 
         storage = new StorageManager(this);
         players = storage.loadSetupPlayers();
+        if (!isValidSeatSet(players)) players = GameTypes.defaultPlayerConfigs();
         rules = storage.loadSetupRules();
         prefs = storage.loadPreferences();
 
@@ -229,6 +232,22 @@ public class MainActivity extends AppCompatActivity {
         rebuildPlayerRows();
     }
 
+    /**
+     * 2 players must sit in opposite (cross) houses: Red-Yellow or Green-Blue.
+     * Side-by-side pairs are not allowed. 3 or 4 players have no such limit.
+     */
+    static boolean isValidSeatSet(List<PlayerConfig> list) {
+        List<Integer> seats = new ArrayList<>();
+        for (int i = 0; i < PlayerColor.ORDER.length; i++) {
+            for (PlayerConfig p : list) {
+                if (p.color == PlayerColor.ORDER[i] && p.enabled) seats.add(i);
+            }
+        }
+        if (seats.size() < 2) return false;
+        if (seats.size() == 2) return (seats.get(0) + 2) % 4 == seats.get(1);
+        return true;
+    }
+
     private int enabledCount() {
         int c = 0;
         for (PlayerConfig p : players) {
@@ -326,8 +345,14 @@ public class MainActivity extends AppCompatActivity {
             tlp.rightMargin = dp(8);
             toggleBtn.setLayoutParams(tlp);
             toggleBtn.setOnClickListener(v -> {
-                if (cfg.enabled && enabledCount() <= 2) return;
+                boolean wasEnabled = cfg.enabled;
                 cfg.enabled = !cfg.enabled;
+                if (!isValidSeatSet(players)) {
+                    cfg.enabled = wasEnabled;
+                    Toast.makeText(this, "2 players: only the opposite (cross) houses can play, Red-Yellow or Green-Blue",
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 storage.saveSetupPlayers(players);
                 rebuildPlayerRows();
             });

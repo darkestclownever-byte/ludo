@@ -73,6 +73,13 @@ public final class LudoEngine {
         return blocked;
     }
 
+    private static int indexInOrder(PlayerColor color) {
+        for (int i = 0; i < PlayerColor.ORDER.length; i++) {
+            if (PlayerColor.ORDER[i] == color) return i;
+        }
+        return -1;
+    }
+
     public static GameState createGame(List<PlayerConfig> configs, GameRules rulesInput) {
         GameRules rules = rulesInput != null ? rulesInput.copy() : new GameRules();
         int tokensPerPlayer = rules.mode == BoardMode.QUICK ? 2 : 4;
@@ -89,6 +96,14 @@ public final class LudoEngine {
 
         if (orderedEnabled.size() < 2) {
             throw new IllegalArgumentException("At least 2 players must be enabled to start a Ludo game.");
+        }
+        if (orderedEnabled.size() == 2) {
+            // 2 players sit in opposite (cross) houses only: Red-Yellow or Green-Blue.
+            int a = indexInOrder(orderedEnabled.get(0).color);
+            int b = indexInOrder(orderedEnabled.get(1).color);
+            if ((a + 2) % 4 != b) {
+                throw new IllegalArgumentException("2 players must sit in opposite houses (Red-Yellow or Green-Blue).");
+            }
         }
 
         List<PlayerState> players = new ArrayList<>();
