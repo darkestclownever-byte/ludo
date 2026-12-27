@@ -35,6 +35,14 @@
                 android:textColor="#FFFFFBEB"
                 android:textSize="18sp" />
 
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/img_crown" />
+
             <TextView
                 android:id="@+id/tv_game_title"
                 android:layout_width="0dp"
@@ -79,10 +87,12 @@
                 android:orientation="horizontal"
                 android:padding="10dp">
 
-                <View
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_avatar_ring" />
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/avatar_red" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -119,10 +129,12 @@
                 android:orientation="horizontal"
                 android:padding="10dp">
 
-                <View
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_avatar_ring" />
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/avatar_green" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -221,10 +233,12 @@
                 android:orientation="horizontal"
                 android:padding="10dp">
 
-                <View
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_avatar_ring" />
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/avatar_yellow" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -261,10 +275,12 @@
                 android:orientation="horizontal"
                 android:padding="10dp">
 
-                <View
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_avatar_ring" />
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/avatar_blue" />
 
                 <LinearLayout
                     android:layout_width="0dp"
