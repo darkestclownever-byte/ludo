@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // LiveKit's audio dependency (com.github.davidliu:audioswitch) is published on JitPack.
+        maven { url 'https://jitpack.io' }
     }
 }
 
