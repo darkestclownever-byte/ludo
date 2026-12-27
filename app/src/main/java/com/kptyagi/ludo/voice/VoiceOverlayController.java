@@ -53,18 +53,11 @@ public final class VoiceOverlayController {
             ViewGroup slot = slots.get(c);
             if (slot == null) continue;
             LinearLayout pill = buildPill();
-            if (c != localColor) {
-                // You always hear yourself, so the speaker control is only for other players.
-                ImageButton speaker = iconButton(R.drawable.ic_speaker);
-                speaker.setContentDescription(context.getString(R.string.speaker_on));
-                speaker.setOnClickListener(v -> voice.toggleSpeaker(c));
-                pill.addView(speaker, iconLp());
-                speakerButtons.put(c, speaker);
-            }
 
+            // Mic button (for local player, toggles mic; for remote, displays mic indicator)
+            ImageButton mic = iconButton(R.drawable.ic_mic);
+            mic.setContentDescription(context.getString(R.string.mic_on));
             if (c == localColor) {
-                ImageButton mic = iconButton(R.drawable.ic_mic);
-                mic.setContentDescription(context.getString(R.string.mic_on));
                 mic.setOnClickListener(v -> {
                     if (!voice.hasMicPermission()) {
                         onMicTap.run();
@@ -72,9 +65,18 @@ public final class VoiceOverlayController {
                         voice.toggleMic();
                     }
                 });
-                pill.addView(mic, 0, iconLp());
                 micButton = mic;
+            } else {
+                mic.setOnClickListener(v -> voice.toggleMic());
             }
+            pill.addView(mic, iconLp());
+
+            // Speaker button (toggles audio for player)
+            ImageButton speaker = iconButton(R.drawable.ic_speaker);
+            speaker.setContentDescription(context.getString(R.string.speaker_on));
+            speaker.setOnClickListener(v -> voice.toggleSpeaker(c));
+            pill.addView(speaker, iconLp());
+            speakerButtons.put(c, speaker);
 
             pills.put(c, pill);
             slot.addView(pill, new LinearLayout.LayoutParams(
@@ -101,13 +103,13 @@ public final class VoiceOverlayController {
             boolean on = voice.isSpeakerOn(e.getKey());
             e.getValue().setImageResource(on ? R.drawable.ic_speaker : R.drawable.ic_speaker_off);
             e.getValue().setContentDescription(context.getString(on ? R.string.speaker_on : R.string.speaker_off));
-            e.getValue().setAlpha(on ? 1f : 0.55f);
+            e.getValue().setAlpha(on ? 1f : 0.6f);
         }
         if (micButton != null) {
             boolean on = voice.isMicOn();
             micButton.setImageResource(on ? R.drawable.ic_mic : R.drawable.ic_mic_off);
             micButton.setContentDescription(context.getString(on ? R.string.mic_on : R.string.mic_off));
-            micButton.setBackground(circle(on ? Color.parseColor("#1F8A4C") : Color.parseColor("#7A1F1F")));
+            micButton.setBackground(circle(on ? Color.parseColor("#126AE2") : Color.parseColor("#801A1A")));
         }
     }
 
@@ -115,13 +117,7 @@ public final class VoiceOverlayController {
         LinearLayout l = new LinearLayout(context);
         l.setOrientation(LinearLayout.HORIZONTAL);
         l.setGravity(Gravity.CENTER);
-        l.setPadding(dp(3), dp(3), dp(3), dp(3));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(dp(999));
-        bg.setColor(Color.parseColor("#CC160D04"));
-        bg.setStroke(dp(1), Color.parseColor("#D4AF37"));
-        l.setBackground(bg);
+        l.setPadding(dp(1), dp(1), dp(1), dp(1));
         return l;
     }
 
@@ -129,9 +125,9 @@ public final class VoiceOverlayController {
         ImageButton b = new ImageButton(context);
         b.setImageResource(drawableRes);
         b.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-        b.setPadding(dp(5), dp(5), dp(5), dp(5));
-        b.setBackground(circle(Color.parseColor("#2A1A08")));
-        b.setColorFilter(Color.parseColor("#FCE7A6"));
+        b.setPadding(dp(4), dp(4), dp(4), dp(4));
+        b.setBackground(circle(Color.parseColor("#126AE2")));
+        b.setColorFilter(Color.parseColor("#FFFFFF"));
         return b;
     }
 
@@ -139,7 +135,7 @@ public final class VoiceOverlayController {
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
         g.setColor(color);
-        g.setStroke(dp(1), Color.parseColor("#E5A50A"));
+        g.setStroke(dp(1.5f), Color.parseColor("#FFF7D774"));
         return g;
     }
 
@@ -150,7 +146,7 @@ public final class VoiceOverlayController {
         return lp;
     }
 
-    private int dp(int v) {
+    private int dp(float v) {
         return Math.round(v * context.getResources().getDisplayMetrics().density);
     }
 }

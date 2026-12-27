@@ -491,44 +491,28 @@ public class LudoBoardView extends View {
                 if (canRollOnBoard || rolling) animate = true;
             }
 
-            // 2. Nameplate directly on the top header of the house board
-            drawHouseNameplate(canvas, x, y, c, p, player, isActive, pulse);
-
-            // 3. Inner cream card containing the player's own die row + 4 pawn pads
-            float cardLeft = x + cellSize * 0.34f;
-            float cardTop = y + cellSize * 0.94f;
-            float cardRight = x + cellSize * 5.66f;
-            float cardBottom = y + cellSize * 5.68f;
+            // 2. Inner clean white card containing the 4 pawn pads
+            float cardLeft = x + cellSize * 0.85f;
+            float cardTop = y + cellSize * 0.85f;
+            float cardRight = x + cellSize * 5.15f;
+            float cardBottom = y + cellSize * 5.15f;
             tempRect.set(cardLeft, cardTop, cardRight, cardBottom);
             if (!BOARD_ART_ENABLED) {
-                fillPaint.setColor(player != null ? 0xFFFFFBF2 : 0xFFE8E1D4);
-                canvas.drawRoundRect(tempRect, cellSize * 0.42f, cellSize * 0.42f, fillPaint);
+                fillPaint.setColor(player != null ? 0xFFFFFFFF : 0xFFE8E1D4);
+                canvas.drawRoundRect(tempRect, cellSize * 0.45f, cellSize * 0.45f, fillPaint);
             }
 
             strokePaint.setColor(player != null
-                    ? ((p.deep & 0x00FFFFFF) | 0x3D000000)
+                    ? ((p.deep & 0x00FFFFFF) | 0x4D000000)
                     : 0x33666666);
-            strokePaint.setStrokeWidth(Math.max(1.5f, cellSize * 0.06f));
-            canvas.drawRoundRect(tempRect, cellSize * 0.42f, cellSize * 0.42f, strokePaint);
+            strokePaint.setStrokeWidth(Math.max(1.8f, cellSize * 0.07f));
+            canvas.drawRoundRect(tempRect, cellSize * 0.45f, cellSize * 0.45f, strokePaint);
 
-            // Update hit rect for this house's dice row
+            // Update hit rect for this house
             RectF hit = houseDiceHitRects.get(c);
-            hit.set(x + cellSize * 0.42f, y + cellSize * 0.94f, x + cellSize * 5.58f, y + cellSize * 2.38f);
+            hit.set(cardLeft, cardTop, cardRight, cardBottom);
 
-            // 4. Player's OWN dice right below their name (+ left status pill, right progress dots)
-            if (HOUSE_DICE_ON_BOARD) {
-                drawHouseDiceRow(canvas, x, y, c, p, player, isActive, tokensPerPlayer, now, pulse);
-            }
-
-            // Subtle divider line separating Name+Dice header from the 4 resting pawns
-            strokePaint.setColor(player != null
-                    ? ((p.primary & 0x00FFFFFF) | 0x30000000)
-                    : 0x22666666);
-            strokePaint.setStrokeWidth(Math.max(1f, cellSize * 0.032f));
-            canvas.drawLine(x + cellSize * 0.58f, y + cellSize * 2.40f,
-                    x + cellSize * 5.42f, y + cellSize * 2.40f, strokePaint);
-
-            // 5. Four circular resting pads below the divider
+            // 3. Four circular resting pads
             Point[] pads = LudoBoard.BASE_SLOTS.get(c);
             for (int slot = 0; slot < pads.length; slot++) {
                 Point pt = pads[slot];
@@ -537,17 +521,17 @@ public class LudoBoardView extends View {
                 boolean slotUsed = (player != null && slot < tokensPerPlayer);
                 int padAlpha = slotUsed ? 255 : 75;
 
-                fillPaint.setColor((p.soft & 0x00FFFFFF) | (padAlpha << 24));
-                canvas.drawCircle(cx, cy, cellSize * 0.48f, fillPaint);
-                strokePaint.setColor((p.primary & 0x00FFFFFF) | (padAlpha << 24));
-                strokePaint.setStrokeWidth(Math.max(1.2f, cellSize * 0.055f));
-                canvas.drawCircle(cx, cy, cellSize * 0.48f, strokePaint);
+                fillPaint.setColor((p.primary & 0x00FFFFFF) | (padAlpha << 24));
+                canvas.drawCircle(cx, cy, cellSize * 0.65f, fillPaint);
+                strokePaint.setColor((p.deep & 0x00FFFFFF) | (padAlpha << 24));
+                strokePaint.setStrokeWidth(Math.max(1.5f, cellSize * 0.07f));
+                canvas.drawCircle(cx, cy, cellSize * 0.65f, strokePaint);
 
-                fillPaint.setColor((0x00FFFDF8) | (padAlpha << 24));
-                canvas.drawCircle(cx, cy, cellSize * 0.34f, fillPaint);
+                fillPaint.setColor((p.primaryLight & 0x00FFFFFF) | (padAlpha << 24));
+                canvas.drawCircle(cx, cy, cellSize * 0.45f, fillPaint);
                 strokePaint.setColor((p.softBorder & 0x00FFFFFF) | (padAlpha << 24));
-                strokePaint.setStrokeWidth(Math.max(1f, cellSize * 0.03f));
-                canvas.drawCircle(cx, cy, cellSize * 0.34f, strokePaint);
+                strokePaint.setStrokeWidth(Math.max(1f, cellSize * 0.04f));
+                canvas.drawCircle(cx, cy, cellSize * 0.45f, strokePaint);
             }
         }
         return animate;
@@ -874,8 +858,8 @@ public class LudoBoardView extends View {
 
         drawTri(canvas, l, t, cx, cy, l, b, GameTypes.getPalette(PlayerColor.RED).primary);
         drawTri(canvas, l, t, r, t, cx, cy, GameTypes.getPalette(PlayerColor.GREEN).primary);
-        drawTri(canvas, r, t, r, b, cx, cy, GameTypes.getPalette(PlayerColor.YELLOW).primary);
-        drawTri(canvas, l, b, r, b, cx, cy, GameTypes.getPalette(PlayerColor.BLUE).primary);
+        drawTri(canvas, r, t, r, b, cx, cy, GameTypes.getPalette(PlayerColor.BLUE).primary);
+        drawTri(canvas, l, b, r, b, cx, cy, GameTypes.getPalette(PlayerColor.YELLOW).primary);
 
         strokePaint.setColor(0xFF8C6220);
         strokePaint.setStrokeWidth(Math.max(2f, cellSize * 0.05f));

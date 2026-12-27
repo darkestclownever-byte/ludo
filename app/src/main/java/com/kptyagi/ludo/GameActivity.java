@@ -158,12 +158,16 @@ public class GameActivity extends AppCompatActivity {
     private LinearLayout cardSeatYellow;
     private TextView tvSeatRedTop;
     private TextView tvSeatRedSub;
+    private TextView tvSeatRedStatus;
     private TextView tvSeatGreenTop;
     private TextView tvSeatGreenSub;
+    private TextView tvSeatGreenStatus;
     private TextView tvSeatBlueTop;
     private TextView tvSeatBlueSub;
+    private TextView tvSeatBlueStatus;
     private TextView tvSeatYellowTop;
     private TextView tvSeatYellowSub;
+    private TextView tvSeatYellowStatus;
 
     private TextView tvStatTurns;
     private TextView tvStatTurnsLbl;
@@ -372,12 +376,16 @@ public class GameActivity extends AppCompatActivity {
         cardSeatYellow = findViewById(R.id.card_seat_yellow);
         tvSeatRedTop = findViewById(R.id.tv_seat_red_top);
         tvSeatRedSub = findViewById(R.id.tv_seat_red_sub);
+        tvSeatRedStatus = findViewById(R.id.tv_seat_red_status);
         tvSeatGreenTop = findViewById(R.id.tv_seat_green_top);
         tvSeatGreenSub = findViewById(R.id.tv_seat_green_sub);
+        tvSeatGreenStatus = findViewById(R.id.tv_seat_green_status);
         tvSeatBlueTop = findViewById(R.id.tv_seat_blue_top);
         tvSeatBlueSub = findViewById(R.id.tv_seat_blue_sub);
+        tvSeatBlueStatus = findViewById(R.id.tv_seat_blue_status);
         tvSeatYellowTop = findViewById(R.id.tv_seat_yellow_top);
         tvSeatYellowSub = findViewById(R.id.tv_seat_yellow_sub);
+        tvSeatYellowStatus = findViewById(R.id.tv_seat_yellow_status);
 
         tvStatTurns = findViewById(R.id.tv_stat_turns);
         tvStatTurnsLbl = findViewById(R.id.tv_stat_turns_lbl);
@@ -506,7 +514,6 @@ public class GameActivity extends AppCompatActivity {
 
     private void applyTheme() {
         boolean emerald = (prefs.theme == TableTheme.EMERALD);
-        rootLayout.setBackgroundResource(emerald ? R.drawable.bg_table_emerald : R.drawable.bg_table_daylight);
         int cardRes = emerald ? R.drawable.bg_card_emerald : R.drawable.bg_card_daylight;
         int ink = emerald ? 0xFFF6F0E1 : 0xFFF5E6C4;
         int muted = emerald ? 0xFFBFD0C6 : 0xFFC9A96A;
@@ -538,11 +545,13 @@ public class GameActivity extends AppCompatActivity {
         panelMatchStats.setBackgroundResource(cardRes);
         panelFeed.setBackgroundResource(cardRes);
 
-        int[] iconBtns = {R.id.btn_mute, R.id.btn_theme, R.id.btn_guide, R.id.btn_restart, R.id.btn_home};
+        int[] iconBtns = {R.id.btn_mute, R.id.btn_guide, R.id.btn_restart};
         for (int id : iconBtns) {
             Button b = findViewById(id);
-            b.setBackgroundResource(cardRes);
-            b.setTextColor(ink);
+            if (b != null) {
+                b.setBackgroundResource(cardRes);
+                b.setTextColor(ink);
+            }
         }
     }
 
@@ -672,11 +681,11 @@ public class GameActivity extends AppCompatActivity {
         renderRecentRolls(emerald);
         tvLeaderChip.setText(computeLeaderText());
 
-        // 4-player compact scorecard strip
-        updateSeatCard(cardSeatRed, tvSeatRedTop, tvSeatRedSub, PlayerColor.RED, active.color, emerald);
-        updateSeatCard(cardSeatGreen, tvSeatGreenTop, tvSeatGreenSub, PlayerColor.GREEN, active.color, emerald);
-        updateSeatCard(cardSeatBlue, tvSeatBlueTop, tvSeatBlueSub, PlayerColor.BLUE, active.color, emerald);
-        updateSeatCard(cardSeatYellow, tvSeatYellowTop, tvSeatYellowSub, PlayerColor.YELLOW, active.color, emerald);
+        // 4-player seat cards
+        updateSeatCard(cardSeatRed, tvSeatRedTop, tvSeatRedSub, tvSeatRedStatus, PlayerColor.RED, active.color, emerald);
+        updateSeatCard(cardSeatGreen, tvSeatGreenTop, tvSeatGreenSub, tvSeatGreenStatus, PlayerColor.GREEN, active.color, emerald);
+        updateSeatCard(cardSeatBlue, tvSeatBlueTop, tvSeatBlueSub, tvSeatBlueStatus, PlayerColor.BLUE, active.color, emerald);
+        updateSeatCard(cardSeatYellow, tvSeatYellowTop, tvSeatYellowSub, tvSeatYellowStatus, PlayerColor.YELLOW, active.color, emerald);
 
         // Live match totals
         int totalRolls = 0;
@@ -783,7 +792,7 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
-    private void updateSeatCard(LinearLayout card, TextView topTv, TextView subTv,
+    private void updateSeatCard(LinearLayout card, TextView topTv, TextView subTv, TextView statusTv,
                                 PlayerColor color, PlayerColor activeColor, boolean emerald) {
         PlayerState found = null;
         for (PlayerState p : gameState.players) {
@@ -793,43 +802,37 @@ public class GameActivity extends AppCompatActivity {
             }
         }
         ColorPalette pal = GameTypes.getPalette(color);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(10));
 
         if (found == null) {
             card.setAlpha(0.45f);
             topTv.setText(color.label + " Off");
-            topTv.setTextColor(emerald ? 0xFFBFD0C6 : 0xFFC9A96A);
+            if (statusTv != null) {
+                statusTv.setText("● Offline");
+                statusTv.setTextColor(0xAAFFFFFF);
+            }
             subTv.setText("—");
-            subTv.setTextColor(emerald ? 0xFF9EB5A9 : 0xFF8C7A68);
-            bg.setColor(emerald ? 0xFF0E251D : 0xFFEBE0CC);
-            bg.setStroke(dp(1), 0x33888888);
-            card.setBackground(bg);
             return;
         }
 
         card.setAlpha(1f);
-        int finished = 0;
-        for (TokenState t : found.tokens) {
-            if (t.step == LudoBoard.FINISH_STEP) finished += 1;
-        }
-        String rightMark = found.rank != null
-                ? ("#" + found.rank)
-                : (finished + "/" + found.tokens.size());
-        topTv.setText("● " + shortName(found.name) + " " + rightMark);
-        // Seat cards are colored by player; text is white (dark on yellow).
+        topTv.setText(shortName(found.name));
         boolean darkText = (color == PlayerColor.YELLOW);
         topTv.setTextColor(darkText ? 0xFF3B2500 : 0xFFFFFFFF);
 
-        subTv.setText("6s:" + found.stats.sixesRolled + " C:" + found.stats.captures + " L:" + found.stats.timesCaptured);
-        subTv.setTextColor(darkText ? 0xCC3B2500 : 0xE6FFFFFF);
+        if (statusTv != null) {
+            boolean isWaiting = (found.kind == PlayerKind.HUMAN && online && color != myColor);
+            statusTv.setText(isWaiting ? "● Waiting..." : "● Online");
+            statusTv.setTextColor(isWaiting ? (darkText ? 0xAA3B2500 : 0xCCDDF0) : 0xFF00FF44);
+        }
+
+        subTv.setText("6s:" + found.stats.sixesRolled + " C:" + found.stats.captures);
 
         boolean isActive = (color == activeColor && gameState.phase != GamePhase.FINISHED);
-        bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{pal.primary, pal.primaryDark});
         bg.setCornerRadius(dp(18));
         bg.setStroke(dp(isActive ? 3 : 2), 0xFFF7D774);
-        card.setAlpha(isActive ? 1f : 0.85f);
+        card.setAlpha(isActive ? 1f : 0.88f);
         card.setBackground(bg);
     }
 

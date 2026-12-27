@@ -143,23 +143,23 @@ public final class LudoBoard {
 
         START_TRACK_INDEX.put(PlayerColor.RED, 0);
         START_TRACK_INDEX.put(PlayerColor.GREEN, 13);
-        START_TRACK_INDEX.put(PlayerColor.YELLOW, 26);
-        START_TRACK_INDEX.put(PlayerColor.BLUE, 39);
+        START_TRACK_INDEX.put(PlayerColor.YELLOW, 39);
+        START_TRACK_INDEX.put(PlayerColor.BLUE, 26);
 
         GATE_TRACK_INDEX.put(PlayerColor.RED, 50);
         GATE_TRACK_INDEX.put(PlayerColor.GREEN, 11);
-        GATE_TRACK_INDEX.put(PlayerColor.YELLOW, 24);
-        GATE_TRACK_INDEX.put(PlayerColor.BLUE, 37);
+        GATE_TRACK_INDEX.put(PlayerColor.YELLOW, 37);
+        GATE_TRACK_INDEX.put(PlayerColor.BLUE, 24);
 
         ARROW_ANGLE.put(PlayerColor.RED, 0f);
         ARROW_ANGLE.put(PlayerColor.GREEN, 90f);
-        ARROW_ANGLE.put(PlayerColor.YELLOW, 180f);
-        ARROW_ANGLE.put(PlayerColor.BLUE, -90f);
+        ARROW_ANGLE.put(PlayerColor.YELLOW, -90f);
+        ARROW_ANGLE.put(PlayerColor.BLUE, 180f);
 
         YARD_ORIGIN.put(PlayerColor.RED, new GridCoord(0, 0));
         YARD_ORIGIN.put(PlayerColor.GREEN, new GridCoord(0, 9));
-        YARD_ORIGIN.put(PlayerColor.YELLOW, new GridCoord(9, 9));
-        YARD_ORIGIN.put(PlayerColor.BLUE, new GridCoord(9, 0));
+        YARD_ORIGIN.put(PlayerColor.YELLOW, new GridCoord(9, 0));
+        YARD_ORIGIN.put(PlayerColor.BLUE, new GridCoord(9, 9));
 
         HOME_LANES.put(PlayerColor.RED, new GridCoord[]{
                 new GridCoord(7, 1), new GridCoord(7, 2), new GridCoord(7, 3),
@@ -170,29 +170,29 @@ public final class LudoBoard {
                 new GridCoord(4, 7), new GridCoord(5, 7)
         });
         HOME_LANES.put(PlayerColor.YELLOW, new GridCoord[]{
-                new GridCoord(7, 13), new GridCoord(7, 12), new GridCoord(7, 11),
-                new GridCoord(7, 10), new GridCoord(7, 9)
-        });
-        HOME_LANES.put(PlayerColor.BLUE, new GridCoord[]{
                 new GridCoord(13, 7), new GridCoord(12, 7), new GridCoord(11, 7),
                 new GridCoord(10, 7), new GridCoord(9, 7)
         });
+        HOME_LANES.put(PlayerColor.BLUE, new GridCoord[]{
+                new GridCoord(7, 13), new GridCoord(7, 12), new GridCoord(7, 11),
+                new GridCoord(7, 10), new GridCoord(7, 9)
+        });
 
         BASE_SLOTS.put(PlayerColor.RED, new Point[]{
-                new Point(2.00f, 3.28f), new Point(4.00f, 3.28f),
-                new Point(2.00f, 4.94f), new Point(4.00f, 4.94f)
+                new Point(2.00f, 2.00f), new Point(4.00f, 2.00f),
+                new Point(2.00f, 4.00f), new Point(4.00f, 4.00f)
         });
         BASE_SLOTS.put(PlayerColor.GREEN, new Point[]{
-                new Point(11.00f, 3.28f), new Point(13.00f, 3.28f),
-                new Point(11.00f, 4.94f), new Point(13.00f, 4.94f)
+                new Point(11.00f, 2.00f), new Point(13.00f, 2.00f),
+                new Point(11.00f, 4.00f), new Point(13.00f, 4.00f)
         });
         BASE_SLOTS.put(PlayerColor.YELLOW, new Point[]{
-                new Point(11.00f, 12.28f), new Point(13.00f, 12.28f),
-                new Point(11.00f, 13.94f), new Point(13.00f, 13.94f)
+                new Point(2.00f, 11.00f), new Point(4.00f, 11.00f),
+                new Point(2.00f, 13.00f), new Point(4.00f, 13.00f)
         });
         BASE_SLOTS.put(PlayerColor.BLUE, new Point[]{
-                new Point(2.00f, 12.28f), new Point(4.00f, 12.28f),
-                new Point(2.00f, 13.94f), new Point(4.00f, 13.94f)
+                new Point(11.00f, 11.00f), new Point(13.00f, 11.00f),
+                new Point(11.00f, 13.00f), new Point(13.00f, 13.00f)
         });
 
         FINISH_SLOTS.put(PlayerColor.RED, new Point[]{
@@ -204,12 +204,12 @@ public final class LudoBoard {
                 new Point(8.18f, 6.42f), new Point(7.5f, 6.92f)
         });
         FINISH_SLOTS.put(PlayerColor.YELLOW, new Point[]{
-                new Point(8.55f, 7.5f), new Point(8.58f, 6.82f),
-                new Point(8.58f, 8.18f), new Point(8.08f, 7.5f)
-        });
-        FINISH_SLOTS.put(PlayerColor.BLUE, new Point[]{
                 new Point(7.5f, 8.55f), new Point(6.82f, 8.58f),
                 new Point(8.18f, 8.58f), new Point(7.5f, 8.08f)
+        });
+        FINISH_SLOTS.put(PlayerColor.BLUE, new Point[]{
+                new Point(8.55f, 7.5f), new Point(8.58f, 6.82f),
+                new Point(8.58f, 8.18f), new Point(8.08f, 7.5f)
         });
     }
 
