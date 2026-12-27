@@ -177,6 +177,7 @@
         <!-- Turn banner (kept visible: shows whose turn it is) -->
         <LinearLayout
             android:id="@+id/panel_turn_banner"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
