@@ -139,7 +139,12 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
                 + " localTrack=" + (localTrack != null) + " peers=" + peers.size());
         if (!running) return;
         if (micOn) ensureLocalTrack();
-        if (localTrack != null) localTrack.setEnabled(micOn);
+        if (localTrack != null) {
+            localTrack.setEnabled(micOn);
+            for (Peer p : peers.values()) {
+                if (p.transceiver != null) p.transceiver.getSender().setTrack(localTrack, false);
+            }
+        }
     }
 
     @Override
@@ -260,6 +265,11 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
             @Override
             public void onCreateSuccess(SessionDescription sdp) {
                 p.pc.setLocalDescription(new NoopSdp(), sdp);
+                // Logs showed the answering phone never started its mic recording, while the
+                // offering phone did. Attach the mic track again once the answer is the local side.
+                if (localTrack != null && p.transceiver != null) {
+                    p.transceiver.getSender().setTrack(localTrack, false);
+                }
                 sendSignal(p.id, "answer", sdp.description, null);
             }
         }, new MediaConstraints());
@@ -283,6 +293,15 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
             }
         }
         Log.d(TAG, "peer " + p.id + " no remote audio receiver yet");
+    }
+
+    /** Debug: direction and sender track of the audio transceiver (tag LudoVoice). */
+    private void logAudioState(Peer p) {
+        if (p.transceiver == null) return;
+        Log.d(TAG, "peer " + p.id + " audio dir=" + p.transceiver.getDirection()
+                + " current=" + p.transceiver.getCurrentDirection()
+                + " senderTrack=" + (p.transceiver.getSender().track() != null)
+                + " micOn=" + voice.isMicOn());
     }
 
     private void flushIce(Peer p) {
@@ -354,6 +373,7 @@ public final class VoiceRtc implements VoiceChatManager.Transport {
             Log.d(TAG, "peer " + peer.id + " ICE " + state);
             if (state == PeerConnection.IceConnectionState.CONNECTED
                     || state == PeerConnection.IceConnectionState.COMPLETED) {
+                logAudioState(peer);
                 attachRemoteAudioFromReceivers(peer);
             }
         }
