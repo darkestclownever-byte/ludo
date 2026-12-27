@@ -491,9 +491,6 @@ public class LudoBoardView extends View {
             if (drawBursts(canvas, now)) {
                 needsNextFrame = true;
             }
-            if (drawTokens(canvas, now, pulse)) {
-                needsNextFrame = true;
-            }
         }
 
         // Subtle perimeter stroke
@@ -501,6 +498,12 @@ public class LudoBoardView extends View {
         strokePaint.setStrokeWidth(Math.max(2f, cellSize * 0.055f));
         canvas.drawRect(boardLeft, boardTop, boardLeft + boardSize, boardTop + boardSize, strokePaint);
         canvas.restore();
+
+        // Pawns are drawn outside the board clip so pawns on the outer edge (top row while
+        // hopping or sliding) are not cut in half by the board's rounded edge.
+        if (gameState != null && drawTokens(canvas, now, pulse)) {
+            needsNextFrame = true;
+        }
 
         if (needsNextFrame) {
             postInvalidateOnAnimation();
