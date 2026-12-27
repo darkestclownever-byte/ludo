@@ -193,6 +193,7 @@ public final class GameTypes {
         public boolean enableBlockades = false;
         public boolean bonusOnCapture = true;
         public boolean bonusOnFinish = true;
+        public boolean teamMode = false; // Friend Battle: 2 teams of 2 friends (Red+Green vs Yellow+Blue)
 
         public GameRules copy() {
             GameRules r = new GameRules();
@@ -201,6 +202,7 @@ public final class GameTypes {
             r.enableBlockades = this.enableBlockades;
             r.bonusOnCapture = this.bonusOnCapture;
             r.bonusOnFinish = this.bonusOnFinish;
+            r.teamMode = this.teamMode;
             return r;
         }
     }

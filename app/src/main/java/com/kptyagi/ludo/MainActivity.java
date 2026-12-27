@@ -59,6 +59,7 @@ public class MainActivity extends AppCompatActivity {
     private Switch swBlockades;
     private Switch swBonusCapture;
     private Switch swBonusFinish;
+    private Switch swTeamMode;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,9 +68,9 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         storage = new StorageManager(this);
-        players = storage.loadSetupPlayers();
-        if (!isValidSeatSet(players)) players = GameTypes.defaultPlayerConfigs();
         rules = storage.loadSetupRules();
+        players = storage.loadSetupPlayers();
+        if (!isValidSeatSet(players, rules.teamMode)) players = GameTypes.defaultPlayerConfigs();
         prefs = storage.loadPreferences();
 
         rootScroll = findViewById(R.id.setup_root);
@@ -80,6 +81,7 @@ public class MainActivity extends AppCompatActivity {
         swBlockades = findViewById(R.id.sw_blockades);
         swBonusCapture = findViewById(R.id.sw_bonus_capture);
         swBonusFinish = findViewById(R.id.sw_bonus_finish);
+        swTeamMode = findViewById(R.id.sw_team_mode);
 
         bindControls();
         syncRuleSwitches();
@@ -184,6 +186,11 @@ public class MainActivity extends AppCompatActivity {
             rules.bonusOnCapture = checked;
             storage.saveSetupRules(rules);
         });
+        swTeamMode.setOnCheckedChangeListener((b, checked) -> {
+            rules.teamMode = checked;
+            if (checked) applyPreset("4p"); // Friend Battle always uses all four seats
+            storage.saveSetupRules(rules);
+        });
         swBonusFinish.setOnCheckedChangeListener((b, checked) -> {
             rules.bonusOnFinish = checked;
             storage.saveSetupRules(rules);
@@ -204,6 +211,7 @@ public class MainActivity extends AppCompatActivity {
         swBlockades.setChecked(rules.enableBlockades);
         swBonusCapture.setChecked(rules.bonusOnCapture);
         swBonusFinish.setChecked(rules.bonusOnFinish);
+        swTeamMode.setChecked(rules.teamMode);
     }
 
     private void applyPreset(String preset) {
@@ -236,13 +244,14 @@ public class MainActivity extends AppCompatActivity {
      * 2 players must sit in opposite (cross) houses: Red-Yellow or Green-Blue.
      * Side-by-side pairs are not allowed. 3 or 4 players have no such limit.
      */
-    static boolean isValidSeatSet(List<PlayerConfig> list) {
+    static boolean isValidSeatSet(List<PlayerConfig> list, boolean teamMode) {
         List<Integer> seats = new ArrayList<>();
         for (int i = 0; i < PlayerColor.ORDER.length; i++) {
             for (PlayerConfig p : list) {
                 if (p.color == PlayerColor.ORDER[i] && p.enabled) seats.add(i);
             }
         }
+        if (teamMode) return seats.size() == 4; // Friend Battle: all four seats
         if (seats.size() < 2) return false;
         if (seats.size() == 2) return (seats.get(0) + 2) % 4 == seats.get(1);
         return true;
@@ -290,6 +299,7 @@ public class MainActivity extends AppCompatActivity {
         swBlockades.setTextColor(ink);
         swBonusCapture.setTextColor(ink);
         swBonusFinish.setTextColor(ink);
+        swTeamMode.setTextColor(ink);
     }
 
     private int dp(int val) {
@@ -347,7 +357,7 @@ public class MainActivity extends AppCompatActivity {
             toggleBtn.setOnClickListener(v -> {
                 boolean wasEnabled = cfg.enabled;
                 cfg.enabled = !cfg.enabled;
-                if (!isValidSeatSet(players)) {
+                if (!isValidSeatSet(players, rules.teamMode)) {
                     cfg.enabled = wasEnabled;
                     Toast.makeText(this, "2 players: only the opposite (cross) houses can play, Red-Yellow or Green-Blue",
                             Toast.LENGTH_SHORT).show();

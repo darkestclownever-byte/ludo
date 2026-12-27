@@ -58,7 +58,7 @@ public final class LudoEngine {
 
         Map<String, Integer> counts = new HashMap<>();
         for (PlayerState player : state.players) {
-            if (player.color == movingColor) continue;
+            if (player.color == movingColor || areTeammates(state.rules, movingColor, player.color)) continue;
             for (TokenState token : player.tokens) {
                 Integer idx = LudoBoard.getTrackIndex(token.color, token.step);
                 if (idx == null) continue;
@@ -97,7 +97,10 @@ public final class LudoEngine {
         if (orderedEnabled.size() < 2) {
             throw new IllegalArgumentException("At least 2 players must be enabled to start a Ludo game.");
         }
-        if (orderedEnabled.size() == 2) {
+        if (rules.teamMode && orderedEnabled.size() != 4) {
+            throw new IllegalArgumentException("Friend Battle needs all four players.");
+        }
+        if (!rules.teamMode && orderedEnabled.size() == 2) {
             // 2 players sit in opposite (cross) houses only: Red-Yellow or Green-Blue.
             int a = indexInOrder(orderedEnabled.get(0).color);
             int b = indexInOrder(orderedEnabled.get(1).color);
@@ -192,6 +195,61 @@ public final class LudoEngine {
         return currentIndex;
     }
 
+    /** Team index for Friend Battle: Red and Green are team 0, Yellow and Blue are team 1. */
+    public static int teamOf(PlayerColor color) {
+        return (color == PlayerColor.RED || color == PlayerColor.GREEN) ? 0 : 1;
+    }
+
+    /** True only in Friend Battle for two different players on the same team (friends, not rivals). */
+    public static boolean areTeammates(GameRules rules, PlayerColor a, PlayerColor b) {
+        if (rules == null || !rules.teamMode || a == null || b == null || a == b) return false;
+        return teamOf(a) == teamOf(b);
+    }
+
+    /**
+     * Friend Battle: a team is done when both members have finished or are out.
+     * Players still playing get the places that remain. Returns true when the match is decided.
+     */
+    private static boolean resolveTeamMatch(GameState next) {
+        boolean done = false;
+        for (int team = 0; team < 2; team++) {
+            boolean allOut = true;
+            for (PlayerState q : next.players) {
+                if (teamOf(q.color) == team && q.rank == null && !q.eliminated) allOut = false;
+            }
+            if (allOut) done = true;
+        }
+        if (!done) return false;
+        for (PlayerState q : next.players) {
+            if (q.rank == null && !q.eliminated) {
+                q.rank = next.rankings.size() + 1;
+                next.rankings.add(q.color);
+            }
+        }
+        return true;
+    }
+
+    /** Ends the match: out players take the last places and the banner names the winner. */
+    private static void finishMatch(GameState next) {
+        rankEliminatedPlayers(next);
+        next.endedAt = System.currentTimeMillis();
+        next.phase = GamePhase.FINISHED;
+        next.diceValue = null;
+        next.legalTokenIds = new ArrayList<>();
+        next.consecutiveSixes = 0;
+        if (next.rules.teamMode && !next.rankings.isEmpty()) {
+            int team = teamOf(next.rankings.get(0));
+            List<String> names = new ArrayList<>();
+            for (PlayerState q : next.players) {
+                if (teamOf(q.color) == team) names.add(q.name);
+            }
+            next.lastBanner = String.join(" & ", names) + " win the match!";
+        } else {
+            String champName = next.rankings.isEmpty() ? "" : nameOf(next, next.rankings.get(0));
+            next.lastBanner = champName + " wins the match!";
+        }
+    }
+
     public static final int MAX_STRIKES = 3;
 
     /** Records one turn that ran out of time. Below MAX_STRIKES the computer plays that turn; at MAX_STRIKES the player is out. */
@@ -214,27 +272,27 @@ public final class LudoEngine {
         for (TokenState t : p.tokens) t.step = LudoBoard.BASE_STEP;
         appendLog(next, p.color, LogKind.SYSTEM, p.name + " is out after " + MAX_STRIKES + " missed turns");
 
-        List<PlayerState> remaining = new ArrayList<>();
-        for (PlayerState q : next.players) {
-            if (q.rank == null && !q.eliminated) remaining.add(q);
+        if (next.rules.teamMode) {
+            if (resolveTeamMatch(next)) {
+                finishMatch(next);
+                return;
+            }
+        } else {
+            List<PlayerState> remaining = new ArrayList<>();
+            for (PlayerState q : next.players) {
+                if (q.rank == null && !q.eliminated) remaining.add(q);
+            }
+            if (remaining.size() <= 1) {
+                if (remaining.size() == 1) {
+                    PlayerState last = remaining.get(0);
+                    last.rank = next.rankings.size() + 1;
+                    next.rankings.add(last.color);
+                }
+                finishMatch(next);
+                return;
+            }
         }
-        if (remaining.size() >= 2) {
-            if (next.players.get(next.activePlayerIndex) == p) advanceTurnInPlace(next);
-            return;
-        }
-        if (remaining.size() == 1) {
-            PlayerState last = remaining.get(0);
-            last.rank = next.rankings.size() + 1;
-            next.rankings.add(last.color);
-        }
-        rankEliminatedPlayers(next);
-        next.endedAt = System.currentTimeMillis();
-        next.phase = GamePhase.FINISHED;
-        next.diceValue = null;
-        next.legalTokenIds = new ArrayList<>();
-        next.consecutiveSixes = 0;
-        String champName = next.rankings.isEmpty() ? "" : nameOf(next, next.rankings.get(0));
-        next.lastBanner = champName + " wins the match!";
+        if (next.players.get(next.activePlayerIndex) == p) advanceTurnInPlace(next);
     }
 
     /** Eliminated players take the places below everyone else; the one removed last ranks highest. */
@@ -386,7 +444,7 @@ public final class LudoEngine {
         List<CapturedToken> capturedTokens = new ArrayList<>();
         if (destTrack != null && !enteredSafe) {
             for (PlayerState opponent : next.players) {
-                if (opponent.color == active.color) continue;
+                if (opponent.color == active.color || areTeammates(next.rules, active.color, opponent.color)) continue;
                 List<TokenState> onCell = new ArrayList<>();
                 for (TokenState ot : opponent.tokens) {
                     Integer oIdx = LudoBoard.getTrackIndex(ot.color, ot.step);
@@ -424,8 +482,8 @@ public final class LudoEngine {
             for (PlayerState p : next.players) {
                 if (p.rank == null && !p.eliminated) remaining.add(p);
             }
-            if (remaining.size() <= 1) {
-                if (remaining.size() == 1) {
+            if (next.rules.teamMode ? resolveTeamMatch(next) : remaining.size() <= 1) {
+                if (!next.rules.teamMode && remaining.size() == 1) {
                     PlayerState last = remaining.get(0);
                     last.rank = next.rankings.size() + 1;
                     next.rankings.add(last.color);

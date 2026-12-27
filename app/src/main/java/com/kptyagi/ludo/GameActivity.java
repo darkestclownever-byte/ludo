@@ -866,7 +866,9 @@ public class GameActivity extends AppCompatActivity {
                 statusTv.setText("● Out");
                 statusTv.setTextColor(0xFFFF5555);
             } else {
-                statusTv.setText(isWaiting ? "● Waiting..." : "● Online");
+                String teamTag = gameState.rules.teamMode
+                        ? (LudoEngine.teamOf(color) == 0 ? "Team A" : "Team B") : null;
+                statusTv.setText(isWaiting ? "● Waiting..." : (teamTag != null ? "● " + teamTag : "● Online"));
                 statusTv.setTextColor(isWaiting ? (darkText ? 0xAA3B2500 : 0xCCDDF0) : 0xFF00FF44);
             }
         }
@@ -1229,6 +1231,7 @@ public class GameActivity extends AppCompatActivity {
 
         GameTypes.GameRules rules = new GameTypes.GameRules();
         rules.mode = "quick".equals(OnlineSession.matchMode()) ? BoardMode.QUICK : BoardMode.CLASSIC;
+        rules.teamMode = "2v2".equals(OnlineSession.matchMode()); // Friend Battle: seats 1+2 vs 3+4
         GameState state = LudoEngine.createGame(configs, rules);
         state.id = "online-" + OnlineSession.matchCode();
         return state;

@@ -123,6 +123,7 @@ public final class StorageManager {
             rules.enableBlockades = o.optBoolean("enableBlockades", false);
             rules.bonusOnCapture = o.optBoolean("bonusOnCapture", true);
             rules.bonusOnFinish = o.optBoolean("bonusOnFinish", true);
+            rules.teamMode = o.optBoolean("teamMode", false);
         } catch (JSONException ignored) {
         }
         return rules;
@@ -143,6 +144,7 @@ public final class StorageManager {
         o.put("enableBlockades", r.enableBlockades);
         o.put("bonusOnCapture", r.bonusOnCapture);
         o.put("bonusOnFinish", r.bonusOnFinish);
+        o.put("teamMode", r.teamMode);
         return o;
     }
 
@@ -153,6 +155,7 @@ public final class StorageManager {
         r.enableBlockades = o.optBoolean("enableBlockades", false);
         r.bonusOnCapture = o.optBoolean("bonusOnCapture", true);
         r.bonusOnFinish = o.optBoolean("bonusOnFinish", true);
+        r.teamMode = o.optBoolean("teamMode", false);
         return r;
     }
 
