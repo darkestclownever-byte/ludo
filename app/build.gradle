@@ -20,6 +20,7 @@ android {
         buildConfigField 'String', 'BANNER_AD_UNIT_ID', '"ca-app-pub-3940256099942544/6300978111"'
         buildConfigField 'String', 'INTERSTITIAL_AD_UNIT_ID', '"ca-app-pub-3940256099942544/1033173712"'
         buildConfigField 'String', 'REWARDED_AD_UNIT_ID', '"ca-app-pub-3940256099942544/5224354917"'
+        resValue 'string', 'admob_banner_unit_id', 'ca-app-pub-3940256099942544/6300978111'
     }
 
     buildFeatures {
@@ -35,6 +36,7 @@ android {
             buildConfigField 'String', 'BANNER_AD_UNIT_ID', '"ca-app-pub-4941779597688921/1916419456"'
             buildConfigField 'String', 'INTERSTITIAL_AD_UNIT_ID', '"ca-app-pub-4941779597688921/9352056343"'
             buildConfigField 'String', 'REWARDED_AD_UNIT_ID', '"ca-app-pub-4941779597688921/4920343978"'
+            resValue 'string', 'admob_banner_unit_id', 'ca-app-pub-4941779597688921/1916419456'
         }
     }
 
