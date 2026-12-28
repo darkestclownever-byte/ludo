@@ -7,16 +7,19 @@ import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
+import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.SetOptions;
+import com.google.firebase.firestore.Transaction;
 import com.kptyagi.ludo.game.GameTypes.LifetimeStats;
 import com.kptyagi.ludo.game.GameTypes.PlayerColor;
 import com.kptyagi.ludo.game.StorageManager;
 
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +35,7 @@ public final class CloudSync {
 
     private static final String TAG = "CloudSync";
     private static final String USERS = "users";
+    private static final String BOTS = "bots";
     private static final int LEADERBOARD_SIZE = 20;
 
     public interface LeaderboardCallback {
@@ -135,6 +139,64 @@ public final class CloudSync {
                     Log.w(TAG, "leaderboard failed", e);
                     cb.onResult(new ArrayList<>(), false);
                 });
+    }
+
+    /**
+     * Adds one finished match to each bot's profile: wins, losses, games, current and best streak.
+     * Keys of {@code outcomes} are bot names, values are whether that bot won. Runs for signed-in users only.
+     */
+    public static void recordBotMatch(Map<String, Boolean> outcomes) {
+        if (!isLinked() || outcomes.isEmpty()) return;
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        for (Map.Entry<String, Boolean> e : outcomes.entrySet()) {
+            String name = e.getKey();
+            boolean won = e.getValue();
+            DocumentReference ref = db.collection(BOTS).document(botId(name));
+            db.runTransaction((Transaction.Function<Void>) tx -> {
+                DocumentSnapshot d = tx.get(ref);
+                int streak = won ? num(d, "streak") + 1 : 0;
+                Map<String, Object> m = new HashMap<>();
+                m.put("name", name);
+                m.put("wins", num(d, "wins") + (won ? 1 : 0));
+                m.put("losses", num(d, "losses") + (won ? 0 : 1));
+                m.put("gamesPlayed", num(d, "gamesPlayed") + 1);
+                m.put("streak", streak);
+                m.put("bestStreak", Math.max(num(d, "bestStreak"), streak));
+                m.put("updatedAt", FieldValue.serverTimestamp());
+                tx.set(ref, m, SetOptions.merge());
+                return null;
+            }).addOnFailureListener(ex -> Log.w(TAG, "bot stats failed", ex));
+        }
+    }
+
+    /** Top bots by wins. Rows use the same keys as players: name, humanWins (= wins), gamesPlayed. */
+    public static void fetchBotLeaderboard(LeaderboardCallback cb) {
+        FirebaseFirestore.getInstance().collection(BOTS)
+                .orderBy("wins", Query.Direction.DESCENDING)
+                .limit(10)
+                .get()
+                .addOnSuccessListener(qs -> {
+                    List<Map<String, Object>> rows = new ArrayList<>();
+                    for (DocumentSnapshot d : qs.getDocuments()) {
+                        Map<String, Object> r = new HashMap<>();
+                        String name = d.getString("name");
+                        r.put("name", name == null ? "Bot" : name);
+                        r.put("humanWins", num(d, "wins"));
+                        r.put("gamesPlayed", num(d, "gamesPlayed"));
+                        rows.add(r);
+                    }
+                    cb.onResult(rows, true);
+                })
+                .addOnFailureListener(e -> {
+                    Log.w(TAG, "bot leaderboard failed", e);
+                    cb.onResult(new ArrayList<>(), false);
+                });
+    }
+
+    /** Firestore document id for a bot name, e.g. "Meera (Bot)" -> "meera_bot". */
+    static String botId(String name) {
+        String id = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+        return id.isEmpty() ? "bot" : id;
     }
 
     private static int num(DocumentSnapshot d, String key) {
