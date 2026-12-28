@@ -16,6 +16,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.tasks.Task;
 import com.kptyagi.ludo.R;
+import com.kptyagi.ludo.cloud.CloudSync;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -120,6 +121,7 @@ public final class AuthManager {
 
     public void signOut() {
         prefs().edit().remove(KEY_SESSION).apply();
+        CloudSync.unlink();
         if (googleClient != null) {
             googleClient.signOut();
         }
@@ -177,6 +179,7 @@ public final class AuthManager {
                     ? name
                     : (email != null ? email.split("@")[0] : "Player");
             setSession(new Account(Provider.GOOGLE, email != null ? email : "", greet));
+            CloudSync.linkGoogle(appContext, acct.getIdToken());
             return getCurrentAccount();
         } catch (ApiException e) {
             Log.w("AuthManager", "Google sign-in failed: " + e.getStatusCode());
