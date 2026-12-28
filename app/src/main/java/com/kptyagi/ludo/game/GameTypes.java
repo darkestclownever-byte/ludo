@@ -244,9 +244,10 @@ public final class GameTypes {
     public static List<PlayerConfig> defaultPlayerConfigs() {
         List<PlayerConfig> list = new ArrayList<>();
         list.add(new PlayerConfig(PlayerColor.RED, "Aarav", PlayerKind.HUMAN, AIDifficulty.MEDIUM, true));
-        list.add(new PlayerConfig(PlayerColor.GREEN, "Meera (Bot)", PlayerKind.AI, AIDifficulty.MEDIUM, true));
-        list.add(new PlayerConfig(PlayerColor.YELLOW, "Kabir (Bot)", PlayerKind.AI, AIDifficulty.MEDIUM, true));
-        list.add(new PlayerConfig(PlayerColor.BLUE, "Diya (Bot)", PlayerKind.AI, AIDifficulty.HARD, true));
+        List<String> bots = BotRoster.pickNames(3, new java.util.Random());
+        list.add(new PlayerConfig(PlayerColor.GREEN, bots.get(0), PlayerKind.AI, AIDifficulty.MEDIUM, true));
+        list.add(new PlayerConfig(PlayerColor.YELLOW, bots.get(1), PlayerKind.AI, AIDifficulty.MEDIUM, true));
+        list.add(new PlayerConfig(PlayerColor.BLUE, bots.get(2), PlayerKind.AI, AIDifficulty.HARD, true));
         return list;
     }
 

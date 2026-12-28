@@ -14,6 +14,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.Transaction;
+import com.kptyagi.ludo.game.BotRoster;
 import com.kptyagi.ludo.game.GameTypes.LifetimeStats;
 import com.kptyagi.ludo.game.GameTypes.PlayerColor;
 import com.kptyagi.ludo.game.StorageManager;
@@ -75,6 +76,7 @@ public final class CloudSync {
                         storage.saveStats(local);
                     }
                     pushStats(ctx, local);
+                    seedBotProfiles();
                     Friends.ensureProfile(null);
                 })
                 .addOnFailureListener(e -> Log.w(TAG, "restore failed", e));
@@ -157,6 +159,7 @@ public final class CloudSync {
                 int streak = won ? num(d, "streak") + 1 : 0;
                 Map<String, Object> m = new HashMap<>();
                 m.put("name", name);
+                m.put("gender", BotRoster.genderOf(name));
                 m.put("wins", num(d, "wins") + (won ? 1 : 0));
                 m.put("losses", num(d, "losses") + (won ? 0 : 1));
                 m.put("gamesPlayed", num(d, "gamesPlayed") + 1);
@@ -166,6 +169,32 @@ public final class CloudSync {
                 tx.set(ref, m, SetOptions.merge());
                 return null;
             }).addOnFailureListener(ex -> Log.w(TAG, "bot stats failed", ex));
+        }
+    }
+
+    /**
+     * Creates a zeroed Firestore profile for every roster bot that does not have one yet.
+     * Existing counters are never overwritten, so this is safe to run on every sign-in.
+     */
+    static void seedBotProfiles() {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        for (BotRoster.BotProfile b : BotRoster.all()) {
+            DocumentReference ref = db.collection(BOTS).document(botId(b.name));
+            db.runTransaction((Transaction.Function<Void>) tx -> {
+                DocumentSnapshot d = tx.get(ref);
+                if (d.exists()) return null;
+                Map<String, Object> m = new HashMap<>();
+                m.put("name", b.name);
+                m.put("gender", b.gender);
+                m.put("wins", 0);
+                m.put("losses", 0);
+                m.put("gamesPlayed", 0);
+                m.put("streak", 0);
+                m.put("bestStreak", 0);
+                m.put("updatedAt", FieldValue.serverTimestamp());
+                tx.set(ref, m);
+                return null;
+            }).addOnFailureListener(ex -> Log.w(TAG, "bot seed failed", ex));
         }
     }
 
