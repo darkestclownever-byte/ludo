@@ -19,6 +19,7 @@ import com.kptyagi.ludo.game.GameTypes.GameState;
 import com.kptyagi.ludo.game.GameTypes.LifetimeStats;
 import com.kptyagi.ludo.game.GameTypes.MatchRecord;
 import com.kptyagi.ludo.game.GameTypes.PlayerColor;
+import com.kptyagi.ludo.game.GameTypes.PlayerKind;
 import com.kptyagi.ludo.game.GameTypes.PlayerState;
 import com.kptyagi.ludo.game.GameTypes.TableTheme;
 import com.kptyagi.ludo.game.GameTypes.UserPreferences;
@@ -125,7 +126,12 @@ public final class DialogHelper {
         builder.show();
     }
 
-    public static void showStandingsDialog(Context ctx, GameState state, StandingsCallback cb) {
+    /**
+     * Standings dialog. {@code localColor} is the seat that belongs to this phone (null if unknown).
+     * On game over the top block shows VICTORY when the local seat won, otherwise the winner's name.
+     */
+    public static void showStandingsDialog(Context ctx, GameState state, PlayerColor localColor,
+                                           StandingsCallback cb) {
         boolean gameOver = state.phase == GamePhase.FINISHED;
         List<PlayerState> sorted = new ArrayList<>(state.players);
         sorted.sort(Comparator.comparingInt(p -> p.rank != null ? p.rank : 99));
@@ -137,29 +143,34 @@ public final class DialogHelper {
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(dp(ctx, 18), dp(ctx, 16), dp(ctx, 18), dp(ctx, 10));
 
-        // Banner
-        TextView banner = new TextView(ctx);
-        banner.setText((gameOver ? "CHAMPION: " : "LEADER: ") + champion.name);
-        banner.setTextSize(18f);
-        banner.setTypeface(null, Typeface.BOLD);
-        banner.setTextColor(champPal.badgeText);
-        banner.setGravity(Gravity.CENTER);
-        banner.setPadding(dp(ctx, 12), dp(ctx, 14), dp(ctx, 12), dp(ctx, 14));
-        GradientDrawable bannerBg = new GradientDrawable();
-        bannerBg.setColor(champPal.primary);
-        bannerBg.setCornerRadius(dp(ctx, 12));
-        banner.setBackground(bannerBg);
-        container.addView(banner);
-
         long endMs = state.endedAt != null ? state.endedAt : System.currentTimeMillis();
         int durSec = Math.max(1, (int) Math.round((endMs - state.startedAt) / 1000.0));
-        TextView meta = new TextView(ctx);
-        meta.setGravity(Gravity.CENTER);
-        meta.setTextSize(12f);
-        meta.setTextColor(0xFF6E5844);
-        meta.setPadding(0, dp(ctx, 8), 0, dp(ctx, 10));
-        meta.setText(state.turnNumber + " turns  ·  " + (durSec / 60) + "m " + (durSec % 60) + "s");
-        container.addView(meta);
+
+        if (gameOver) {
+            container.addView(buildVictoryHero(ctx, state, champion, localColor, champPal, durSec));
+        } else {
+            // Live banner (mid-game leader)
+            TextView banner = new TextView(ctx);
+            banner.setText("LEADER: " + champion.name);
+            banner.setTextSize(18f);
+            banner.setTypeface(null, Typeface.BOLD);
+            banner.setTextColor(champPal.badgeText);
+            banner.setGravity(Gravity.CENTER);
+            banner.setPadding(dp(ctx, 12), dp(ctx, 14), dp(ctx, 12), dp(ctx, 14));
+            GradientDrawable bannerBg = new GradientDrawable();
+            bannerBg.setColor(champPal.primary);
+            bannerBg.setCornerRadius(dp(ctx, 12));
+            banner.setBackground(bannerBg);
+            container.addView(banner);
+
+            TextView meta = new TextView(ctx);
+            meta.setGravity(Gravity.CENTER);
+            meta.setTextSize(12f);
+            meta.setTextColor(0xFF6E5844);
+            meta.setPadding(0, dp(ctx, 8), 0, dp(ctx, 10));
+            meta.setText(state.turnNumber + " turns  ·  " + (durSec / 60) + "m " + (durSec % 60) + "s");
+            container.addView(meta);
+        }
 
         // Table rows
         for (PlayerState p : sorted) {
@@ -178,7 +189,9 @@ public final class DialogHelper {
             rlp.bottomMargin = dp(ctx, 6);
             row.setLayoutParams(rlp);
 
-            String rankTxt = p.rank == null ? "—" : (p.rank == 1 ? "#1" : p.rank == 2 ? "#2" : p.rank == 3 ? "#3" : "#4");
+            String rankTxt = p.rank == null ? "—" : gameOver
+                    ? (p.rank == 1 ? "🥇" : p.rank == 2 ? "🥈" : p.rank == 3 ? "🥉" : "#4")
+                    : (p.rank == 1 ? "#1" : p.rank == 2 ? "#2" : p.rank == 3 ? "#3" : "#4");
             TextView rankView = new TextView(ctx);
             rankView.setText(rankTxt);
             rankView.setTypeface(null, Typeface.BOLD);
@@ -218,6 +231,76 @@ public final class DialogHelper {
             b.setNeutralButton("Setup", (d, w) -> cb.onOpenSetup());
         }
         b.show();
+    }
+
+    /** Gold victory card (local player won) or the winner's card (someone else won). */
+    private static LinearLayout buildVictoryHero(Context ctx, GameState state, PlayerState champion,
+                                                 PlayerColor localColor, ColorPalette champPal, int durSec) {
+        boolean victory = localColor != null && champion.color == localColor;
+        boolean bot = champion.kind == PlayerKind.AI;
+
+        int captures = 0;
+        for (PlayerState p : state.players) captures += p.stats.captures;
+
+        String title;
+        if (victory) {
+            title = "🏆 VICTORY!";
+        } else if (bot) {
+            title = champion.name + " wins";
+        } else {
+            title = champion.name + " wins!";
+        }
+        String subtitle = victory ? champion.name + " takes the match" : "Match over";
+
+        LinearLayout hero = new LinearLayout(ctx);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setGravity(Gravity.CENTER);
+        hero.setPadding(dp(ctx, 14), dp(ctx, 18), dp(ctx, 14), dp(ctx, 16));
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                victory ? new int[]{0xFFFDE047, 0xFFF59E0B, 0xFFEA580C}
+                        : new int[]{champPal.primaryLight, champPal.primary, champPal.primaryDark});
+        bg.setCornerRadius(dp(ctx, 16));
+        hero.setBackground(bg);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hlp.bottomMargin = dp(ctx, 12);
+        hero.setLayoutParams(hlp);
+
+        TextView kicker = new TextView(ctx);
+        kicker.setText("MATCH OVER");
+        kicker.setTextSize(11f);
+        kicker.setLetterSpacing(0.2f);
+        kicker.setTypeface(null, Typeface.BOLD);
+        kicker.setTextColor(victory ? 0xFF7C2D12 : champPal.badgeText);
+        kicker.setGravity(Gravity.CENTER);
+        hero.addView(kicker);
+
+        TextView titleView = new TextView(ctx);
+        titleView.setText(title);
+        titleView.setTextSize(victory ? 28f : 22f);
+        titleView.setTypeface(null, Typeface.BOLD);
+        titleView.setTextColor(victory ? 0xFF3B1F06 : champPal.badgeText);
+        titleView.setGravity(Gravity.CENTER);
+        titleView.setPadding(0, dp(ctx, 4), 0, dp(ctx, 4));
+        hero.addView(titleView);
+
+        TextView sub = new TextView(ctx);
+        sub.setText(subtitle);
+        sub.setTextSize(13f);
+        sub.setTextColor(victory ? 0xFF7C2D12 : champPal.badgeText);
+        sub.setGravity(Gravity.CENTER);
+        hero.addView(sub);
+
+        TextView stats = new TextView(ctx);
+        stats.setText(state.turnNumber + " turns  ·  " + (durSec / 60) + "m " + (durSec % 60) + "s  ·  "
+                + captures + " captures");
+        stats.setTextSize(12f);
+        stats.setTextColor(victory ? 0xFF7C2D12 : champPal.badgeText);
+        stats.setGravity(Gravity.CENTER);
+        stats.setPadding(0, dp(ctx, 8), 0, 0);
+        hero.addView(stats);
+        return hero;
     }
 
     private static void addHeading(Context ctx, LinearLayout parent, String title) {

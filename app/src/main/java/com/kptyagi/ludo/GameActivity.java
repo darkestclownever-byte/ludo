@@ -1533,7 +1533,17 @@ public class GameActivity extends AppCompatActivity {
 
     private void showStandings() {
         if (gameState == null) return;
-        DialogHelper.showStandingsDialog(this, gameState, new DialogHelper.StandingsCallback() {
+        // This phone's seat: our online colour, or the first human seat offline.
+        PlayerColor local = online ? myColor : null;
+        if (!online) {
+            for (PlayerState p : gameState.players) {
+                if (p.kind == PlayerKind.HUMAN) {
+                    local = p.color;
+                    break;
+                }
+            }
+        }
+        DialogHelper.showStandingsDialog(this, gameState, local, new DialogHelper.StandingsCallback() {
             @Override
             public void onPlayAgain() {
                 restartMatch();
