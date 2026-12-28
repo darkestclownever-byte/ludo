@@ -99,6 +99,7 @@ public final class Friends {
             ref.set(m, SetOptions.merge())
                     .addOnSuccessListener(x -> {
                         cachedCode = finalCode;
+                        com.kptyagi.ludo.online.OnlineSession.setFriendCode(finalCode);
                         if (cb != null) cb.onResult(finalCode, true);
                     })
                     .addOnFailureListener(e -> {

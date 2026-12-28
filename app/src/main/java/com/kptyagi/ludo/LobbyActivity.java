@@ -171,7 +171,6 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
     private void onBotFallbackTimeout() {
         if (!searching) return;
         botFallbackPending = true;
-        showStatus("No opponent found. Starting a match with bots...");
         JSONObject m = new JSONObject();
         put(m, "type", "cancel_search");
         OnlineSession.send(m); // the reply to cancel_search starts the bot match
