@@ -43,6 +43,24 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".HomeActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.Ludo.Launch" />
+
+        <activity
+            android:name=".ProfileActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.Ludo.Launch" />
+
+        <activity
+            android:name=".ShopActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.Ludo.Launch" />
+
+        <activity
             android:name=".StatsActivity"
             android:exported="false"
             android:label="@string/stats_title"
