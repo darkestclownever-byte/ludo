@@ -179,6 +179,10 @@ public class GameActivity extends AppCompatActivity {
     private TextView tvToast;
 
     private LinearLayout cardSeatRed;
+    private LinearLayout seatRowTop;
+    private LinearLayout seatRowBottom;
+    private PlayerColor appliedSeatFor = null;
+    private boolean appliedSeatSet = false;
     private LinearLayout cardSeatGreen;
     private LinearLayout cardSeatBlue;
     private LinearLayout cardSeatYellow;
@@ -474,6 +478,8 @@ public class GameActivity extends AppCompatActivity {
         tvToast = findViewById(R.id.tv_toast);
 
         cardSeatRed = findViewById(R.id.card_seat_red);
+        seatRowTop = findViewById(R.id.seat_row_top);
+        seatRowBottom = findViewById(R.id.seat_row_bottom);
         cardSeatGreen = findViewById(R.id.card_seat_green);
         cardSeatBlue = findViewById(R.id.card_seat_blue);
         cardSeatYellow = findViewById(R.id.card_seat_yellow);
@@ -1626,10 +1632,44 @@ public class GameActivity extends AppCompatActivity {
         float scale = (angle % 180f == 0f || w <= 0f || h <= 0f) ? 1f : Math.min(w, h) / Math.max(w, h);
         android.util.Log.d("LudoBoard", "online=" + online + " seat=" + mySeat + " angle=" + angle);
         if (boardFrame.getRotation() != angle) boardFrame.setRotation(angle);
+        placeSeatCards(mySeat);
         if (boardFrame.getScaleX() != scale) {
             boardFrame.setScaleX(scale);
             boardFrame.setScaleY(scale);
         }
+    }
+
+    /**
+     * Online/bot-fallback: the seat cards move with the board, so this phone's own seat card sits
+     * bottom-left. Cards are only moved to other slots, never rotated, so their text stays upright.
+     * Corners clockwise: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left. Default: RED 0,
+     * GREEN 1, BLUE 2, YELLOW 3. The board turns by steps*90 degrees, so each card shifts by steps.
+     */
+    private void placeSeatCards(PlayerColor mySeat) {
+        if (seatRowTop == null || seatRowBottom == null || cardSeatRed == null) return;
+        if (appliedSeatSet && appliedSeatFor == mySeat) return;
+        appliedSeatSet = true;
+        appliedSeatFor = mySeat;
+        int steps = 0;
+        if (mySeat != null) {
+            switch (mySeat) {
+                case RED: steps = 3; break;
+                case GREEN: steps = 2; break;
+                case BLUE: steps = 1; break;
+                default: steps = 0; break;
+            }
+        }
+        LinearLayout[] slot = new LinearLayout[4];
+        slot[(0 + steps) % 4] = cardSeatRed;
+        slot[(1 + steps) % 4] = cardSeatGreen;
+        slot[(2 + steps) % 4] = cardSeatBlue;
+        slot[(3 + steps) % 4] = cardSeatYellow;
+        seatRowTop.removeAllViews();
+        seatRowBottom.removeAllViews();
+        seatRowTop.addView(slot[0]);
+        seatRowTop.addView(slot[1]);
+        seatRowBottom.addView(slot[3]);
+        seatRowBottom.addView(slot[2]);
     }
 
     private PlayerColor localSeatColor() {
