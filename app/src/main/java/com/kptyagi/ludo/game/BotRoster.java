@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 
 /**
@@ -78,6 +79,23 @@ public final class BotRoster {
         for (BotProfile b : ALL) pool.add(b.name);
         Collections.shuffle(pool, rng);
         return new ArrayList<>(pool.subList(0, Math.min(count, pool.size())));
+    }
+
+    /** Fixed friend code for a bot, e.g. "BT0001". Null if the name is not in the roster. */
+    public static String codeOf(String name) {
+        for (int i = 0; i < ALL.size(); i++) {
+            if (ALL.get(i).name.equals(name)) return String.format(Locale.ROOT, "BT%04d", i + 1);
+        }
+        return null;
+    }
+
+    /** Bot name for a bot friend code, or null if the code is not a bot code. */
+    public static String nameForCode(String code) {
+        if (code == null) return null;
+        for (int i = 0; i < ALL.size(); i++) {
+            if (code.equals(String.format(Locale.ROOT, "BT%04d", i + 1))) return ALL.get(i).name;
+        }
+        return null;
     }
 
     /** Gender for a bot name from the roster, or "female" when unknown. */

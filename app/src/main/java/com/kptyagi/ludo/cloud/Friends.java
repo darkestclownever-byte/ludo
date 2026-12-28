@@ -10,6 +10,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.SetOptions;
+import com.kptyagi.ludo.game.BotRoster;
 import com.google.firebase.firestore.WriteBatch;
 
 import java.security.SecureRandom;
@@ -125,6 +126,18 @@ public final class Friends {
         String code = raw == null ? "" : raw.trim().toUpperCase(Locale.US);
         if (code.length() != CODE_LEN) {
             cb.onResult(false, "A friend code has 6 characters.");
+            return;
+        }
+        // Bots: no request needed, they are friends straight away.
+        String botName = BotRoster.nameForCode(code);
+        if (botName != null) {
+            Map<String, Object> bm = new HashMap<>();
+            bm.put("name", botName);
+            bm.put("addedAt", FieldValue.serverTimestamp());
+            db().collection(USERS).document(u.getUid()).collection(FRIENDS).document(CloudSync.botId(botName))
+                    .set(bm)
+                    .addOnSuccessListener(x -> cb.onResult(true, "Added " + botName + " as a friend."))
+                    .addOnFailureListener(e -> cb.onResult(false, "Could not add friend."));
             return;
         }
         db().collection(USERS).whereEqualTo("friendCode", code).limit(1).get()
@@ -303,12 +316,19 @@ public final class Friends {
                     for (DocumentSnapshot ref : refs) {
                         String fid = ref.getId();
                         String storedName = ref.getString("name");
-                        db().collection(USERS).document(fid).get()
+                        boolean bot = fid.endsWith("_bot");
+                        (bot ? db().collection("bots").document(fid) : db().collection(USERS).document(fid))
+                                .get()
                                 .addOnSuccessListener(doc -> {
                                     Map<String, Object> r = new HashMap<>();
                                     r.put("uid", fid);
-                                    r.put("name", doc.exists() ? nameOf(doc) : (storedName == null ? "Player" : storedName));
-                                    r.put("humanWins", doc.exists() ? num(doc, "humanWins") : 0);
+                                    if (bot) {
+                                        r.put("name", storedName == null ? "Bot" : storedName);
+                                        r.put("humanWins", doc.exists() ? num(doc, "wins") : 0);
+                                    } else {
+                                        r.put("name", doc.exists() ? nameOf(doc) : (storedName == null ? "Player" : storedName));
+                                        r.put("humanWins", doc.exists() ? num(doc, "humanWins") : 0);
+                                    }
                                     r.put("online", doc.exists() && isOnline(doc));
                                     rows.add(r);
                                     if (--pending[0] == 0) finish(rows, cb);
@@ -346,7 +366,10 @@ public final class Friends {
         }
         WriteBatch b = db().batch();
         b.delete(db().collection(USERS).document(u.getUid()).collection(FRIENDS).document(friendUid));
-        b.delete(db().collection(USERS).document(friendUid).collection(FRIENDS).document(u.getUid()));
+        // Bots have no user document on the other side, so only this side is removed.
+        if (!friendUid.endsWith("_bot")) {
+            b.delete(db().collection(USERS).document(friendUid).collection(FRIENDS).document(u.getUid()));
+        }
         b.commit()
                 .addOnSuccessListener(x -> cb.onResult(true, "Friend removed."))
                 .addOnFailureListener(e -> cb.onResult(false, "Could not remove friend."));

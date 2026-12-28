@@ -26,6 +26,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.kptyagi.ludo.game.GameTypes;
 import com.kptyagi.ludo.game.GameTypes.BoardMode;
+import com.kptyagi.ludo.game.BotRoster;
 import com.kptyagi.ludo.game.GameTypes.LifetimeStats;
 import com.kptyagi.ludo.game.GameTypes.CapturedToken;
 import com.kptyagi.ludo.game.GameTypes.ColorPalette;
@@ -1647,7 +1648,16 @@ public class GameActivity extends AppCompatActivity {
             myName = acc != null ? acc.displayName : null;
         }
         // Opponents' friend codes are not part of the match roster yet, so Add friend stays hidden.
-        PlayerCardDialog.show(this, p, isMe, career, myName, isMe ? null : seatFriendCode.get(color));
+        // Opponents: their server friend code. Bots (online-mode bot matches only): fixed roster code.
+        String friendCode = null;
+        if (!isMe) {
+            if (p.kind == PlayerKind.AI) {
+                if (countBotStats) friendCode = BotRoster.codeOf(p.name);
+            } else {
+                friendCode = seatFriendCode.get(color);
+            }
+        }
+        PlayerCardDialog.show(this, p, isMe, career, myName, friendCode);
     }
 
     private void showStandings() {
