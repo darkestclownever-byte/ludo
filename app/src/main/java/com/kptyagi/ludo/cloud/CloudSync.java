@@ -71,6 +71,7 @@ public final class CloudSync {
                         storage.saveStats(local);
                     }
                     pushStats(ctx, local);
+                    Friends.ensureProfile(null);
                 })
                 .addOnFailureListener(e -> Log.w(TAG, "restore failed", e));
     }

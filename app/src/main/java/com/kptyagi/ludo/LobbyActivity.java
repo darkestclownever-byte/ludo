@@ -1,5 +1,6 @@
 package com.kptyagi.ludo;
 
+import com.kptyagi.ludo.cloud.Friends;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -51,6 +52,7 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
         AuthManager.Account acct = new AuthManager(this).getCurrentAccount();
         localName = acct != null ? acct.greetingName() : "Player";
         buildUi();
+        Friends.ensureProfile(null); // refreshes presence for friends
         selectMode(Mode.ONE_V_ONE);
         setConnectionText(getString(R.string.online_connecting));
     }
@@ -364,6 +366,12 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
         jLp.topMargin = dp(10);
         join.setOnClickListener(v -> joinRoom());
         roomCard.addView(join, jLp);
+
+        Button friendsBtn = chip("Friends");
+        LinearLayout.LayoutParams fbLp = matchWrap();
+        fbLp.topMargin = dp(18);
+        friendsBtn.setOnClickListener(v -> startActivity(new Intent(this, FriendsActivity.class)));
+        root.addView(friendsBtn, fbLp);
 
         setContentView(scroll);
     }

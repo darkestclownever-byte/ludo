@@ -55,6 +55,12 @@
             android:theme="@style/Theme.Ludo" />
 
         <activity
+            android:name=".FriendsActivity"
+            android:exported="false"
+            android:label="Friends"
+            android:theme="@style/Theme.Ludo" />
+
+        <activity
             android:name=".LobbyActivity"
             android:exported="false"
             android:label="@string/online_battle"
