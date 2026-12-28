@@ -81,10 +81,10 @@ public final class BotRoster {
         return new ArrayList<>(pool.subList(0, Math.min(count, pool.size())));
     }
 
-    /** Fixed friend code for a bot, e.g. "BT0001". Null if the name is not in the roster. */
+    /** Fixed friend code for a bot, e.g. "KP0001". Null if the name is not in the roster. */
     public static String codeOf(String name) {
         for (int i = 0; i < ALL.size(); i++) {
-            if (ALL.get(i).name.equals(name)) return String.format(Locale.ROOT, "BT%04d", i + 1);
+            if (ALL.get(i).name.equals(name)) return String.format(Locale.ROOT, "KP%04d", i + 1);
         }
         return null;
     }
@@ -93,7 +93,7 @@ public final class BotRoster {
     public static String nameForCode(String code) {
         if (code == null) return null;
         for (int i = 0; i < ALL.size(); i++) {
-            if (code.equals(String.format(Locale.ROOT, "BT%04d", i + 1))) return ALL.get(i).name;
+            if (code.equals(String.format(Locale.ROOT, "KP%04d", i + 1))) return ALL.get(i).name;
         }
         return null;
     }
