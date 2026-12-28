@@ -7,6 +7,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.widget.CompoundButton;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -234,7 +235,7 @@ public final class DialogHelper {
     }
 
     /** Gold victory card (local player won) or the winner's card (someone else won). */
-    private static LinearLayout buildVictoryHero(Context ctx, GameState state, PlayerState champion,
+    private static View buildVictoryHero(Context ctx, GameState state, PlayerState champion,
                                                  PlayerColor localColor, ColorPalette champPal, int durSec) {
         boolean victory = localColor != null && champion.color == localColor;
         boolean bot = champion.kind == PlayerKind.AI;
@@ -255,12 +256,14 @@ public final class DialogHelper {
         LinearLayout hero = new LinearLayout(ctx);
         hero.setOrientation(LinearLayout.VERTICAL);
         hero.setGravity(Gravity.CENTER);
-        hero.setPadding(dp(ctx, 14), dp(ctx, 18), dp(ctx, 14), dp(ctx, 16));
+        hero.setPadding(dp(ctx, 14), dp(ctx, 20), dp(ctx, 14), dp(ctx, 18));
+        // Victory: deep emerald with gold trim (game's emerald theme). Others: winner's palette.
         GradientDrawable bg = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                victory ? new int[]{0xFFFDE047, 0xFFF59E0B, 0xFFEA580C}
+                victory ? new int[]{0xFF03241A, 0xFF065F46, 0xFF0B3D2E}
                         : new int[]{champPal.primaryLight, champPal.primary, champPal.primaryDark});
-        bg.setCornerRadius(dp(ctx, 16));
+        bg.setCornerRadius(dp(ctx, 18));
+        if (victory) bg.setStroke(dp(ctx, 2), 0xFFD4AF37);
         hero.setBackground(bg);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -270,17 +273,18 @@ public final class DialogHelper {
         TextView kicker = new TextView(ctx);
         kicker.setText("MATCH OVER");
         kicker.setTextSize(11f);
-        kicker.setLetterSpacing(0.2f);
+        kicker.setLetterSpacing(0.25f);
         kicker.setTypeface(null, Typeface.BOLD);
-        kicker.setTextColor(victory ? 0xFF7C2D12 : champPal.badgeText);
+        kicker.setTextColor(victory ? 0xFFD4AF37 : champPal.badgeText);
         kicker.setGravity(Gravity.CENTER);
         hero.addView(kicker);
 
         TextView titleView = new TextView(ctx);
         titleView.setText(title);
-        titleView.setTextSize(victory ? 28f : 22f);
-        titleView.setTypeface(null, Typeface.BOLD);
-        titleView.setTextColor(victory ? 0xFF3B1F06 : champPal.badgeText);
+        titleView.setTextSize(victory ? 30f : 22f);
+        titleView.setTypeface(victory ? Typeface.SERIF : null, Typeface.BOLD);
+        titleView.setTextColor(victory ? 0xFFF5D27A : champPal.badgeText);
+        if (victory) titleView.setShadowLayer(dp(ctx, 6), 0, dp(ctx, 2), 0xAA000000);
         titleView.setGravity(Gravity.CENTER);
         titleView.setPadding(0, dp(ctx, 4), 0, dp(ctx, 4));
         hero.addView(titleView);
@@ -288,7 +292,7 @@ public final class DialogHelper {
         TextView sub = new TextView(ctx);
         sub.setText(subtitle);
         sub.setTextSize(13f);
-        sub.setTextColor(victory ? 0xFF7C2D12 : champPal.badgeText);
+        sub.setTextColor(victory ? 0xFFE9D8A6 : champPal.badgeText);
         sub.setGravity(Gravity.CENTER);
         hero.addView(sub);
 
@@ -296,11 +300,20 @@ public final class DialogHelper {
         stats.setText(state.turnNumber + " turns  ·  " + (durSec / 60) + "m " + (durSec % 60) + "s  ·  "
                 + captures + " captures");
         stats.setTextSize(12f);
-        stats.setTextColor(victory ? 0xFF7C2D12 : champPal.badgeText);
+        stats.setTextColor(victory ? 0xFFE9D8A6 : champPal.badgeText);
         stats.setGravity(Gravity.CENTER);
         stats.setPadding(0, dp(ctx, 8), 0, 0);
         hero.addView(stats);
-        return hero;
+
+        if (!victory) return hero;
+        // Sparkles and poppers float over the gold-trimmed card.
+        FrameLayout frame = new FrameLayout(ctx);
+        frame.setLayoutParams(hlp);
+        frame.addView(hero, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        frame.addView(new VictoryCelebrationView(ctx), new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        return frame;
     }
 
     private static void addHeading(Context ctx, LinearLayout parent, String title) {
