@@ -225,6 +225,10 @@ wss.on('connection', (ws) => {
         client.name = sanitizeName(msg.name);
         client.friendCode = sanitizeFriendCode(msg.friendCode);
         return send(client, { type: 'hello_ok', name: client.name });
+      case 'set_friend_code':
+        // Sent once the friend code is known (it may arrive after hello).
+        client.friendCode = sanitizeFriendCode(msg.friendCode);
+        return;
       case 'create_room': {
         const mode = sanitizeMode(msg.mode);
         if (!mode) return send(client, { type: 'error', message: 'bad_mode' });

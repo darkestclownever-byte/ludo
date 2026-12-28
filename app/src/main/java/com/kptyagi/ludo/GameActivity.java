@@ -13,6 +13,7 @@ import android.os.SystemClock;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.util.TypedValue;
 import android.view.View;
 import android.animation.ValueAnimator;
 import android.view.animation.LinearInterpolator;
@@ -939,7 +940,19 @@ public class GameActivity extends AppCompatActivity {
             }
         }
 
-        subTv.setText("6s:" + found.stats.sixesRolled + " C:" + found.stats.captures);
+        // Three hearts = three allowed skips. Each timed-out turn greys one heart out.
+        android.text.SpannableStringBuilder hearts = new android.text.SpannableStringBuilder();
+        for (int i = 0; i < 3; i++) {
+            int start = hearts.length();
+            hearts.append("\u2665");
+            boolean used = i < found.strikes;
+            hearts.setSpan(new android.text.style.ForegroundColorSpan(used ? 0xFF6B7280 : 0xFFEF4444),
+                    start, hearts.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (i < 2) hearts.append(" ");
+        }
+        subTv.setText(hearts);
+        subTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        subTv.setVisibility(View.VISIBLE);
 
         boolean isActive = (color == activeColor && gameState.phase != GamePhase.FINISHED);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,

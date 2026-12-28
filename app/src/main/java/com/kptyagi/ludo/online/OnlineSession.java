@@ -110,6 +110,18 @@ public final class OnlineSession {
         return client != null && client.send(msg);
     }
 
+    /** Tells the server this phone's friend code (may be learned after connecting). */
+    public static void setFriendCode(String code) {
+        if (code == null) return;
+        try {
+            JSONObject m = new JSONObject();
+            m.put("type", "set_friend_code");
+            m.put("friendCode", code);
+            send(m);
+        } catch (Exception ignored) {
+        }
+    }
+
     public static synchronized int myId() {
         return myId;
     }
