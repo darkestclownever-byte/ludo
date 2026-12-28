@@ -274,7 +274,7 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
         root.setPadding(dp(20), dp(40), dp(20), dp(32));
         scroll.addView(root);
 
-        Button back = chip(getString(R.string.close));
+        Button back = chip(getString(R.string.menu));
         back.setOnClickListener(v -> finish());
         root.addView(back, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));

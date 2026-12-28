@@ -163,21 +163,28 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btn_stats).setOnClickListener(v ->
                 startActivity(new Intent(this, StatsActivity.class)));
 
-        findViewById(R.id.btn_setup_guide).setOnClickListener(v ->
-                DialogHelper.showGuideDialog(this, prefs, storage.loadStats(), new DialogHelper.SettingsCallback() {
-                    @Override
-                    public void onPrefsChanged(UserPreferences updated) {
-                        prefs = updated;
-                        storage.savePreferences(prefs);
-                        applyTheme();
-                        rebuildPlayerRows();
-                    }
+        // Rules card is hidden until the Rules button is tapped; long-press opens the guide dialog.
+        findViewById(R.id.btn_setup_guide).setOnClickListener(v -> {
+            View card = findViewById(R.id.card_rules);
+            card.setVisibility(card.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        });
+        findViewById(R.id.btn_setup_guide).setOnLongClickListener(v -> {
+            DialogHelper.showGuideDialog(this, prefs, storage.loadStats(), new DialogHelper.SettingsCallback() {
+                @Override
+                public void onPrefsChanged(UserPreferences updated) {
+                    prefs = updated;
+                    storage.savePreferences(prefs);
+                    applyTheme();
+                    rebuildPlayerRows();
+                }
 
-                    @Override
-                    public void onResetStats() {
-                        storage.resetStats();
-                    }
-                }));
+                @Override
+                public void onResetStats() {
+                    storage.resetStats();
+                }
+            });
+            return true;
+        });
 
         swQuickMode.setOnCheckedChangeListener((b, checked) -> {
             rules.mode = checked ? BoardMode.QUICK : BoardMode.CLASSIC;
