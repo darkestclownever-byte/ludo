@@ -81,6 +81,8 @@ public class GameActivity extends AppCompatActivity {
     public static final String EXTRA_RESUME = "extra_resume";
     /** Set by LobbyActivity when a server-matched online game starts. */
     public static final String EXTRA_ONLINE = "extra_online";
+    /** Set by LobbyActivity when an online search falls back to a bot match. Counts as online for bot stats. */
+    public static final String EXTRA_BOT_FALLBACK = "extra_bot_fallback";
     private static final int MAX_RECENT_ROLLS = 8;
     private static final int MAX_FEED_ROWS = 6;
     private static final Pattern ROLL_PATTERN = Pattern.compile("rolled ([1-6])");
@@ -202,6 +204,7 @@ public class GameActivity extends AppCompatActivity {
 
     // ---- online match state -------------------------------------------------
     private boolean online = false;
+    private boolean countBotStats = false;
     private AdView adBanner;
     private PlayerColor myColor = null;
     /** Server player id -> seat color for this match. */
@@ -266,6 +269,8 @@ public class GameActivity extends AppCompatActivity {
         bindViews();
 
         online = getIntent().getBooleanExtra(EXTRA_ONLINE, false);
+        // Bot stats only count for online-battle matches, never for Offline Battle.
+        countBotStats = online || getIntent().getBooleanExtra(EXTRA_BOT_FALLBACK, false);
         boolean resume = getIntent().getBooleanExtra(EXTRA_RESUME, false);
         GameState loaded = (resume && !online) ? storage.loadSavedGame() : null;
         if (online) {
@@ -1224,7 +1229,7 @@ public class GameActivity extends AppCompatActivity {
                 if (online) sendOnline("game_over", new JSONObject());
                 handler.removeCallbacks(timerRunnable);
                 storage.clearSavedGame();
-                storage.recordFinishedGame(gameState);
+                storage.recordFinishedGame(gameState, countBotStats);
                 sound.playVictory();
                 confettiView.launch();
                 renderAll();
@@ -1234,7 +1239,7 @@ public class GameActivity extends AppCompatActivity {
                 }, 300L);
             } else {
                 if (res.playerWonRank != null && res.playerWonRank == 1) {
-                    storage.recordFinishedGame(gameState);
+                    storage.recordFinishedGame(gameState, countBotStats);
                     sound.playVictory();
                     confettiView.launch();
                 }
@@ -1510,7 +1515,7 @@ public class GameActivity extends AppCompatActivity {
         handler.removeCallbacks(timerRunnable);
         if (online) sendOnline("game_over", new JSONObject());
         storage.clearSavedGame();
-        storage.recordFinishedGame(gameState);
+        storage.recordFinishedGame(gameState, countBotStats);
         sound.playVictory();
         confettiView.launch();
         renderAll();

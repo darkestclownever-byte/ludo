@@ -396,7 +396,11 @@ public final class StorageManager {
         return st;
     }
 
-    public LifetimeStats recordFinishedGame(GameState state) {
+    /**
+     * Records a finished match. Bot seats are only written when {@code countBots} is true
+     * (online battle matches); Offline Battle matches leave bot profiles untouched.
+     */
+    public LifetimeStats recordFinishedGame(GameState state, boolean countBots) {
         LifetimeStats st = loadStats();
         if (state.rankings.isEmpty()) return st;
 
@@ -443,7 +447,7 @@ public final class StorageManager {
 
         saveStats(st);
         CloudSync.pushStats(appContext, st);
-        CloudSync.recordBotMatch(botOutcomes(state, winnerColor));
+        if (countBots) CloudSync.recordBotMatch(botOutcomes(state, winnerColor));
         return st;
     }
 
