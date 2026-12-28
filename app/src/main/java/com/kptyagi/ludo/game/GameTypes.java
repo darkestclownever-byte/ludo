@@ -192,7 +192,7 @@ public final class GameTypes {
                 0xFFF5B800, 0xFFFFD43B, 0xFFB7830A, 0xFF7A5600,
                 0xFFFEF7DB, 0xFFF2D57E, 0xFF3B2500));
         PALETTES.put(PlayerColor.BLUE, new ColorPalette(
-                0xFF1F6FE0, 0xFF4A90FF, 0xFF0F4DB0, 0xFF0A3176,
+                0xFF1F6FE0, 0xFF3A7FEE, 0xFF0F4DB0, 0xFF0A3176,
                 0xFFE4EEFC, 0xFFABC5F0, 0xFFFFFFFF));
     }
 
