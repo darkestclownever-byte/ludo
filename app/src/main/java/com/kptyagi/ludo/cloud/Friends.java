@@ -40,6 +40,7 @@ public final class Friends {
     private static final int CODE_LEN = 6;
     private static final long ONLINE_WINDOW_MS = 3 * 60 * 1000L;
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static volatile String cachedCode;
 
     public interface Callback {
         void onResult(boolean ok, String message);
@@ -54,6 +55,11 @@ public final class Friends {
     }
 
     private Friends() {
+    }
+
+    /** This phone's friend code if it is known yet, else null. Sent to the server on hello. */
+    public static String cachedCode() {
+        return cachedCode;
     }
 
     public static boolean isLinked() {
@@ -92,6 +98,7 @@ public final class Friends {
             final String finalCode = code;
             ref.set(m, SetOptions.merge())
                     .addOnSuccessListener(x -> {
+                        cachedCode = finalCode;
                         if (cb != null) cb.onResult(finalCode, true);
                     })
                     .addOnFailureListener(e -> {

@@ -421,7 +421,7 @@ public final class StorageManager {
         st.gamesPlayed += 1;
         st.winsByColor.put(winnerColor, st.winsByColor.get(winnerColor) + 1);
         if (winner.kind == PlayerKind.HUMAN) st.humanWins += 1;
-        else st.aiWins += 1;
+        else if (!countBots) st.aiWins += 1; // online bot matches count only in bot profiles
 
         for (PlayerState p : state.players) {
             st.totalCaptures += p.stats.captures;

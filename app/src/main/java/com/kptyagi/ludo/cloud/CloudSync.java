@@ -202,7 +202,7 @@ public final class CloudSync {
     public static void fetchBotLeaderboard(LeaderboardCallback cb) {
         FirebaseFirestore.getInstance().collection(BOTS)
                 .orderBy("wins", Query.Direction.DESCENDING)
-                .limit(10)
+                .limit(40)
                 .get()
                 .addOnSuccessListener(qs -> {
                     List<Map<String, Object>> rows = new ArrayList<>();
@@ -222,10 +222,11 @@ public final class CloudSync {
                 });
     }
 
-    /** Firestore document id for a bot name, e.g. "Meera (Bot)" -> "meera_bot". */
+    /** Firestore document id for a bot name, e.g. "Meera" -> "meera_bot" (same ids as before). */
     static String botId(String name) {
-        String id = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
-        return id.isEmpty() ? "bot" : id;
+        String base = name.replace(" (Bot)", "").trim();
+        String id = base.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+        return (id.isEmpty() ? "bot" : id) + "_bot";
     }
 
     private static int num(DocumentSnapshot d, String key) {

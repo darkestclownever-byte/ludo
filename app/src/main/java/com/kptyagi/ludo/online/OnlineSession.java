@@ -45,6 +45,8 @@ public final class OnlineSession {
             try {
                 hello.put("type", "hello");
                 hello.put("name", localName);
+                String code = com.kptyagi.ludo.cloud.Friends.cachedCode();
+                if (code != null) hello.put("friendCode", code);
             } catch (Exception ignored) {
             }
             OnlineSession.send(hello);

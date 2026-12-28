@@ -769,7 +769,7 @@ public class GameActivity extends AppCompatActivity {
                 gameState.phase != GamePhase.FINISHED ? activePal.primary : (emerald ? 0x40D4AF37 : 0x3378522D));
         panelTurnBanner.setBackground(bannerBg);
 
-        tvActiveName.setText(active.name + (active.kind == PlayerKind.AI ? " [Bot]" : ""));
+        tvActiveName.setText(active.name);
         tvActiveHint.setText(actionHint);
         btnRoll.setVisibility(canHumanRoll ? View.VISIBLE : View.GONE);
 
@@ -787,6 +787,7 @@ public class GameActivity extends AppCompatActivity {
         // 4-player seat cards
         updateSeatCountdown(active);
         applyBoardOrientation();
+        boardFrame.post(this::applyBoardOrientation); // re-apply once the board has its real size
         updateSeatCard(cardSeatRed, tvSeatRedTop, tvSeatRedSub, tvSeatRedStatus, PlayerColor.RED, active.color, emerald);
         updateSeatCard(cardSeatGreen, tvSeatGreenTop, tvSeatGreenSub, tvSeatGreenStatus, PlayerColor.GREEN, active.color, emerald);
         updateSeatCard(cardSeatBlue, tvSeatBlueTop, tvSeatBlueSub, tvSeatBlueStatus, PlayerColor.BLUE, active.color, emerald);
@@ -1275,6 +1276,7 @@ public class GameActivity extends AppCompatActivity {
 
         List<GameTypes.PlayerConfig> configs = new ArrayList<>();
         seatColor.clear();
+        seatFriendCode.clear();
         myColor = null;
         for (int i = 0; i < count; i++) {
             JSONObject seat = seats.optJSONObject(i);
@@ -1283,6 +1285,8 @@ public class GameActivity extends AppCompatActivity {
             String name = seat.optString("name", "Player");
             PlayerColor color = colors[i];
             seatColor.put(id, color);
+            String fc = seat.optString("friendCode", "");
+            seatFriendCode.put(color, fc.length() == 6 ? fc : null);
             if (id == OnlineSession.myId()) myColor = color;
             configs.add(new GameTypes.PlayerConfig(color, name, PlayerKind.HUMAN,
                     GameTypes.AIDifficulty.MEDIUM, true));
@@ -1547,6 +1551,7 @@ public class GameActivity extends AppCompatActivity {
     private final java.util.Map<PlayerColor, LinearLayout> seatCards = new EnumMap<>(PlayerColor.class);
     private ValueAnimator seatAnim;
     private long seatKey = -1L;
+    private final java.util.Map<PlayerColor, String> seatFriendCode = new EnumMap<>(PlayerColor.class);
 
     /** Gives each seat card a border ring that drains with the 15s turn clock. */
     private void setupSeatRings() {
@@ -1601,6 +1606,7 @@ public class GameActivity extends AppCompatActivity {
         float h = boardFrame.getHeight();
         // A quarter turn swaps width and height, so shrink to keep the rotated board inside its slot.
         float scale = (angle % 180f == 0f || w <= 0f || h <= 0f) ? 1f : Math.min(w, h) / Math.max(w, h);
+        android.util.Log.d("LudoBoard", "online=" + online + " myColor=" + myColor + " angle=" + angle);
         if (boardFrame.getRotation() != angle) boardFrame.setRotation(angle);
         if (boardFrame.getScaleX() != scale) {
             boardFrame.setScaleX(scale);
@@ -1628,7 +1634,7 @@ public class GameActivity extends AppCompatActivity {
             myName = acc != null ? acc.displayName : null;
         }
         // Opponents' friend codes are not part of the match roster yet, so Add friend stays hidden.
-        PlayerCardDialog.show(this, p, isMe, career, myName, null);
+        PlayerCardDialog.show(this, p, isMe, career, myName, isMe ? null : seatFriendCode.get(color));
     }
 
     private void showStandings() {
