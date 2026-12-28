@@ -8,6 +8,7 @@ import com.kptyagi.ludo.game.GameTypes.BoardMode;
 import com.kptyagi.ludo.game.GameTypes.GamePhase;
 import com.kptyagi.ludo.game.GameTypes.GameRules;
 import com.kptyagi.ludo.game.GameTypes.GameState;
+import com.kptyagi.ludo.cloud.CloudSync;
 import com.kptyagi.ludo.game.GameTypes.LifetimeStats;
 import com.kptyagi.ludo.game.GameTypes.LogEntry;
 import com.kptyagi.ludo.game.GameTypes.LogKind;
@@ -41,9 +42,11 @@ public final class StorageManager {
     private static final String KEY_STATS = "lifetime_stats_v1";
 
     private final SharedPreferences prefs;
+    private final Context appContext;
 
     public StorageManager(Context context) {
-        this.prefs = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        this.appContext = context.getApplicationContext();
+        this.prefs = appContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
     }
 
     public UserPreferences loadPreferences() {
@@ -437,6 +440,7 @@ public final class StorageManager {
         }
 
         saveStats(st);
+        CloudSync.pushStats(appContext, st);
         return st;
     }
 

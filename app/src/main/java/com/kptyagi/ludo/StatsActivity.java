@@ -60,6 +60,10 @@ public class StatsActivity extends AppCompatActivity {
         ((Button) findViewById(R.id.btn_stats_back)).setBackgroundResource(cardRes);
 
         findViewById(R.id.btn_stats_back).setOnClickListener(v -> finish());
+        Button top = findViewById(R.id.btn_stats_leaderboard);
+        top.setTextColor(ink);
+        top.setBackgroundResource(cardRes);
+        top.setOnClickListener(v -> startActivity(new android.content.Intent(this, LeaderboardActivity.class)));
 
         // Totals
         setTile(R.id.tv_matches, st.gamesPlayed, ink);
