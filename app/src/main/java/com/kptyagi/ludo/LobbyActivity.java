@@ -49,7 +49,7 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
     private Mode selectedMode = Mode.ONE_V_ONE;
     private boolean searching = false;
     // If no real opponent is found in time, the search is cancelled and a match starts against bots.
-    private static final long BOT_FALLBACK_MS = 15_000L;
+    private static final long BOT_FALLBACK_MS = 5_000L;
     private final Handler botHandler = new Handler(Looper.getMainLooper());
     private final Runnable botFallback = this::onBotFallbackTimeout;
     private boolean botFallbackPending = false;
