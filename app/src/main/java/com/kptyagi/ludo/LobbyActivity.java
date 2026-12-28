@@ -195,6 +195,7 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
         storage.saveSetupRules(rules);
         Intent game = new Intent(this, GameActivity.class);
         game.putExtra(GameActivity.EXTRA_RESUME, false);
+        game.putExtra(GameActivity.EXTRA_BOT_FALLBACK, true);
         startActivity(game);
     }
 
