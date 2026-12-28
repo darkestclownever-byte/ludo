@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -18,9 +20,17 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.kptyagi.ludo.auth.AuthManager;
+import com.kptyagi.ludo.game.GameTypes;
+import com.kptyagi.ludo.game.GameTypes.BoardMode;
+import com.kptyagi.ludo.game.GameTypes.GameRules;
+import com.kptyagi.ludo.game.GameTypes.PlayerColor;
+import com.kptyagi.ludo.game.GameTypes.PlayerConfig;
+import com.kptyagi.ludo.game.StorageManager;
 import com.kptyagi.ludo.online.MatchmakingClient.Mode;
 import com.kptyagi.ludo.online.OnlineConfig;
 import com.kptyagi.ludo.online.OnlineSession;
+
+import java.util.List;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -38,6 +48,12 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
     private String localName;
     private Mode selectedMode = Mode.ONE_V_ONE;
     private boolean searching = false;
+    // If no real opponent is found in time, the search is cancelled and a match starts against bots.
+    private static final long BOT_FALLBACK_MS = 15_000L;
+    private final Handler botHandler = new Handler(Looper.getMainLooper());
+    private final Runnable botFallback = this::onBotFallbackTimeout;
+    private boolean botFallbackPending = false;
+    private Mode searchMode = Mode.ONE_V_ONE;
 
     private TextView tvStatus;
     private TextView tvConnection;
@@ -84,9 +100,12 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
     @Override
     public void onDisconnected(String reason) {
         runOnUiThread(() -> {
+            boolean fallback = botFallbackPending;
+            cancelBotFallback();
             searching = false;
             resetSearchUi();
             setConnectionText(getString(R.string.online_offline));
+            if (fallback) startBotMatch();
         });
     }
 
@@ -102,12 +121,17 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
             case "search_cancelled":
                 searching = false;
                 resetSearchUi();
+                if (botFallbackPending) {
+                    botFallbackPending = false;
+                    startBotMatch();
+                }
                 break;
             case "room_created":
                 showStatus("Room code: " + msg.optString("code") + "  (share this with friends)");
                 break;
             case "room_joined":
                 searching = false;
+                cancelBotFallback(); // a real match was formed; no bots
                 resetSearchUi();
                 showStatus("Joined room " + msg.optString("code") + " - " + playerNames(msg.optJSONArray("players")));
                 break;
@@ -119,6 +143,7 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
                 break;
             case "match_start":
                 searching = false;
+                cancelBotFallback();
                 resetSearchUi();
                 OnlineSession.onMatchStart(msg);
                 Intent game = new Intent(this, GameActivity.class);
@@ -136,6 +161,41 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
             default:
                 break;
         }
+    }
+
+    private void cancelBotFallback() {
+        botHandler.removeCallbacks(botFallback);
+        botFallbackPending = false;
+    }
+
+    private void onBotFallbackTimeout() {
+        if (!searching) return;
+        botFallbackPending = true;
+        showStatus("No opponent found. Starting a match with bots...");
+        JSONObject m = new JSONObject();
+        put(m, "type", "cancel_search");
+        OnlineSession.send(m); // the reply to cancel_search starts the bot match
+    }
+
+    /** Local match against bots, using the seat layout of the mode the player searched for. */
+    private void startBotMatch() {
+        List<PlayerConfig> players = GameTypes.defaultPlayerConfigs();
+        players.get(0).name = localName;
+        if (searchMode == Mode.ONE_V_ONE || searchMode == Mode.QUICK) {
+            // 1v1 and Quick Blitz use two opposite seats: Red vs Blue
+            for (PlayerConfig p : players) {
+                if (p.color == PlayerColor.GREEN || p.color == PlayerColor.YELLOW) p.enabled = false;
+            }
+        }
+        GameRules rules = new GameRules();
+        rules.mode = searchMode == Mode.QUICK ? BoardMode.QUICK : BoardMode.CLASSIC;
+        rules.teamMode = searchMode == Mode.TWO_V_TWO;
+        StorageManager storage = new StorageManager(this);
+        storage.saveSetupPlayers(players);
+        storage.saveSetupRules(rules);
+        Intent game = new Intent(this, GameActivity.class);
+        game.putExtra(GameActivity.EXTRA_RESUME, false);
+        startActivity(game);
     }
 
     private String errorText(String code) {
@@ -173,6 +233,8 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
             return;
         }
         searching = true;
+        searchMode = selectedMode;
+        botHandler.postDelayed(botFallback, BOT_FALLBACK_MS);
         btnFind.setEnabled(false);
         btnCancel.setVisibility(View.VISIBLE);
         JSONObject m = new JSONObject();
@@ -182,6 +244,7 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
     }
 
     private void cancelSearch() {
+        cancelBotFallback();
         searching = false;
         JSONObject m = new JSONObject();
         put(m, "type", "cancel_search");
@@ -251,6 +314,7 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
     @Override
     protected void onDestroy() {
         OnlineSession.detachLobby(this);
+        botHandler.removeCallbacks(botFallback);
         if (searching) {
             JSONObject m = new JSONObject();
             put(m, "type", "cancel_search");
