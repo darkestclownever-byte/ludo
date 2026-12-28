@@ -151,8 +151,9 @@ public class DiceView extends View {
         for (int[] c : coords) {
             float px = c[0] * off;
             float py = c[1] * off;
-            int hi = (face == 1) ? 0xFFF05454 : (face == 6 ? 0xFFEAB308 : 0xFF4A3525);
-            int lo = (face == 1) ? 0xFF9B1C1C : (face == 6 ? 0xFF8A5600 : 0xFF1C120A);
+            // Black pips on every face
+            int hi = 0xFF3A3A3A;
+            int lo = 0xFF000000;
             fillPaint.setShader(new RadialGradient(
                     px - r * 0.3f, py - r * 0.3f, r * 1.4f,
                     hi, lo, Shader.TileMode.CLAMP));
