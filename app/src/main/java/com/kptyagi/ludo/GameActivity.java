@@ -685,6 +685,16 @@ public class GameActivity extends AppCompatActivity {
         ColorPalette activePal = GameTypes.getPalette(active.color);
         boolean emerald = (prefs.theme == TableTheme.EMERALD);
 
+        // Seat cards (hearts, names) and board rotation first, so no later step can block them.
+        // 4-player seat cards
+        updateSeatCountdown(active);
+        applyBoardOrientation();
+        boardFrame.post(this::applyBoardOrientation); // re-apply once the board has its real size
+        updateSeatCard(cardSeatRed, tvSeatRedTop, tvSeatRedSub, tvSeatRedStatus, PlayerColor.RED, active.color, emerald);
+        updateSeatCard(cardSeatGreen, tvSeatGreenTop, tvSeatGreenSub, tvSeatGreenStatus, PlayerColor.GREEN, active.color, emerald);
+        updateSeatCard(cardSeatBlue, tvSeatBlueTop, tvSeatBlueSub, tvSeatBlueStatus, PlayerColor.BLUE, active.color, emerald);
+        updateSeatCard(cardSeatYellow, tvSeatYellowTop, tvSeatYellowSub, tvSeatYellowStatus, PlayerColor.YELLOW, active.color, emerald);
+
         updateHeaderTimer();
         btnMute.setText(prefs.soundEnabled ? "♪" : "✕");
 
@@ -786,14 +796,6 @@ public class GameActivity extends AppCompatActivity {
         renderRecentRolls(emerald);
         tvLeaderChip.setText(computeLeaderText());
 
-        // 4-player seat cards
-        updateSeatCountdown(active);
-        applyBoardOrientation();
-        boardFrame.post(this::applyBoardOrientation); // re-apply once the board has its real size
-        updateSeatCard(cardSeatRed, tvSeatRedTop, tvSeatRedSub, tvSeatRedStatus, PlayerColor.RED, active.color, emerald);
-        updateSeatCard(cardSeatGreen, tvSeatGreenTop, tvSeatGreenSub, tvSeatGreenStatus, PlayerColor.GREEN, active.color, emerald);
-        updateSeatCard(cardSeatBlue, tvSeatBlueTop, tvSeatBlueSub, tvSeatBlueStatus, PlayerColor.BLUE, active.color, emerald);
-        updateSeatCard(cardSeatYellow, tvSeatYellowTop, tvSeatYellowSub, tvSeatYellowStatus, PlayerColor.YELLOW, active.color, emerald);
 
         // Live match totals
         int totalRolls = 0;
