@@ -949,7 +949,8 @@ public class GameActivity extends AppCompatActivity {
             int start = hearts.length();
             hearts.append("\u2665");
             boolean used = i < found.strikes;
-            hearts.setSpan(new android.text.style.ForegroundColorSpan(used ? 0xFF6B7280 : 0xFFEF4444),
+            int alive = darkText ? 0xFF3B2500 : 0xFFFFFFFF;
+            hearts.setSpan(new android.text.style.ForegroundColorSpan(used ? 0xFF8A8F98 : alive),
                     start, hearts.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if (i < 2) hearts.append(" ");
         }
@@ -1576,8 +1577,8 @@ public class GameActivity extends AppCompatActivity {
         seatCards.put(PlayerColor.YELLOW, cardSeatYellow);
         seatCards.put(PlayerColor.BLUE, cardSeatBlue);
         for (java.util.Map.Entry<PlayerColor, LinearLayout> e : seatCards.entrySet()) {
-            SeatCountdownDrawable ring = new SeatCountdownDrawable(dp(3), dp(18),
-                    0xFFF7D774, 0xFFEF4444);
+            SeatCountdownDrawable ring = new SeatCountdownDrawable(dp(4), dp(18),
+                    0xFFFFFFFF, 0xFFEF4444);
             e.getValue().setForeground(ring);
             seatRings.put(e.getKey(), ring);
         }
@@ -1610,8 +1611,9 @@ public class GameActivity extends AppCompatActivity {
     private void applyBoardOrientation() {
         if (boardFrame == null) return;
         float angle = 0f;
-        if (online && myColor != null) {
-            switch (myColor) {
+        PlayerColor mySeat = (online || countBotStats) ? localSeatColor() : null;
+        if (mySeat != null) {
+            switch (mySeat) {
                 case RED: angle = 270f; break;
                 case GREEN: angle = 180f; break;
                 case BLUE: angle = 90f; break;
@@ -1622,7 +1624,7 @@ public class GameActivity extends AppCompatActivity {
         float h = boardFrame.getHeight();
         // A quarter turn swaps width and height, so shrink to keep the rotated board inside its slot.
         float scale = (angle % 180f == 0f || w <= 0f || h <= 0f) ? 1f : Math.min(w, h) / Math.max(w, h);
-        android.util.Log.d("LudoBoard", "online=" + online + " myColor=" + myColor + " angle=" + angle);
+        android.util.Log.d("LudoBoard", "online=" + online + " seat=" + mySeat + " angle=" + angle);
         if (boardFrame.getRotation() != angle) boardFrame.setRotation(angle);
         if (boardFrame.getScaleX() != scale) {
             boardFrame.setScaleX(scale);
