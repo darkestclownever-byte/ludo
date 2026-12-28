@@ -48,7 +48,7 @@ public class StatsActivity extends AppCompatActivity {
         int cardRes = emerald ? R.drawable.bg_card_3d_emerald : R.drawable.bg_card_3d_daylight;
         findViewById(R.id.stats_root).setBackgroundResource(
                 emerald ? R.drawable.bg_table_emerald : R.drawable.bg_table_daylight);
-        for (int id : new int[]{R.id.card_tiles_a, R.id.card_tiles_b, R.id.card_tiles_c,
+        for (int id : new int[]{R.id.card_tiles_a, R.id.card_tiles_b,
                 R.id.card_share, R.id.card_colors, R.id.card_recent}) {
             findViewById(id).setBackgroundResource(cardRes);
         }
