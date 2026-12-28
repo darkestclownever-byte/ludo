@@ -40,8 +40,9 @@ public final class PlayerCardDialog {
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         int pad = dp(ctx, 18);
         card.setPadding(pad, pad, pad, pad);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF03241A, 0xFF065F46, 0xFF0B3D2E});
+        // Same colours as the game background (bg_game_root), with a gold trim.
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{0xFF031B50, 0xFF08358E, 0xFF010D2D});
         bg.setCornerRadius(dp(ctx, 18));
         bg.setStroke(dp(ctx, 2), 0xFFD4AF37);
         card.setBackground(bg);
@@ -64,8 +65,7 @@ public final class PlayerCardDialog {
         name.setPadding(0, dp(ctx, 10), 0, 0);
         card.addView(name);
 
-        String tag = (isMe ? "You" : "Opponent") + " · " + p.color.label
-                + (p.kind == com.kptyagi.ludo.game.GameTypes.PlayerKind.AI ? " · Bot" : "");
+        String tag = (isMe ? "You" : "Opponent") + " · " + p.color.label;
         TextView tagView = text(ctx, tag, 12f, 0xFFE9D8A6, false);
         tagView.setGravity(Gravity.CENTER);
         card.addView(tagView);
@@ -93,6 +93,7 @@ public final class PlayerCardDialog {
 
         AlertDialog.Builder b = new AlertDialog.Builder(ctx).setView(card);
         AlertDialog dialog = b.create();
+        dialog.getWindow().setBackgroundDrawable(ctx.getDrawable(R.drawable.bg_game_root));
 
         if (!isMe && friendCode != null && Friends.isLinked()) {
             Button add = new Button(ctx);

@@ -14,6 +14,7 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import com.kptyagi.ludo.R;
 import com.kptyagi.ludo.game.GameTypes;
 import com.kptyagi.ludo.game.GameTypes.ColorPalette;
 import com.kptyagi.ludo.game.GameTypes.GamePhase;
@@ -221,7 +222,7 @@ public final class DialogHelper {
         }
 
         AlertDialog.Builder b = new AlertDialog.Builder(ctx)
-                .setTitle(gameOver ? "Final Standings" : "Live Standings")
+                .setCustomTitle(titleView(ctx, gameOver))
                 .setView(container)
                 .setCancelable(!gameOver);
 
@@ -232,7 +233,26 @@ public final class DialogHelper {
             b.setPositiveButton("Continue Playing", null);
             b.setNeutralButton("Setup", (d, w) -> cb.onOpenSetup());
         }
-        b.show();
+        AlertDialog dialog = b.create();
+        if (gameOver) {
+            dialog.getWindow().setBackgroundDrawable(ctx.getDrawable(R.drawable.bg_game_root));
+        }
+        dialog.show();
+        if (gameOver) {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(0xFFF5D27A);
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(0xFFF5D27A);
+        }
+    }
+
+    private static TextView titleView(Context ctx, boolean gameOver) {
+        TextView t = new TextView(ctx);
+        t.setText(gameOver ? "Final Standings" : "Live Standings");
+        t.setTextSize(18f);
+        t.setTypeface(null, Typeface.BOLD);
+        t.setTextColor(gameOver ? 0xFFF5D27A : 0xFF2B1D12);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 6));
+        return t;
     }
 
     /** Gold victory card (local player won) or the winner's card (someone else won). */
@@ -261,7 +281,7 @@ public final class DialogHelper {
         // Victory: deep emerald with gold trim (game's emerald theme). Others: winner's palette.
         GradientDrawable bg = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                victory ? new int[]{0xFF03241A, 0xFF065F46, 0xFF0B3D2E}
+                victory ? new int[]{0xFF031B50, 0xFF08358E, 0xFF010D2D}
                         : new int[]{champPal.primaryLight, champPal.primary, champPal.primaryDark});
         bg.setCornerRadius(dp(ctx, 18));
         if (victory) bg.setStroke(dp(ctx, 2), 0xFFD4AF37);

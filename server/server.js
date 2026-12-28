@@ -40,7 +40,7 @@ function send(client, obj) {
 }
 
 function roomPlayers(room) {
-  return room.members.map((m) => ({ id: m.id, name: m.name }));
+  return room.members.map((m) => ({ id: m.id, name: m.name, friendCode: m.friendCode || null }));
 }
 
 function broadcast(room, obj, exceptId = null) {
@@ -52,6 +52,11 @@ function broadcast(room, obj, exceptId = null) {
 function sanitizeName(raw) {
   const s = String(raw || '').replace(/[\u0000-\u001f]/g, '').trim();
   return (s || 'Player').slice(0, 20);
+}
+
+function sanitizeFriendCode(raw) {
+  const s = String(raw || '').trim().toUpperCase();
+  return /^[A-Z0-9]{6}$/.test(s) ? s : null;
 }
 
 function sanitizeMode(raw) {
@@ -218,6 +223,7 @@ wss.on('connection', (ws) => {
     switch (msg.type) {
       case 'hello':
         client.name = sanitizeName(msg.name);
+        client.friendCode = sanitizeFriendCode(msg.friendCode);
         return send(client, { type: 'hello_ok', name: client.name });
       case 'create_room': {
         const mode = sanitizeMode(msg.mode);

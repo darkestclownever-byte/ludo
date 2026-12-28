@@ -16,6 +16,7 @@ import com.kptyagi.ludo.game.GameTypes.TableTheme;
 import com.kptyagi.ludo.game.GameTypes.UserPreferences;
 import com.kptyagi.ludo.game.StorageManager;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -58,29 +59,31 @@ public class LeaderboardActivity extends AppCompatActivity {
                 status.setText("Could not load the leaderboard. Check your connection and try again.");
                 return;
             }
-            if (rows.isEmpty() && bots.isEmpty()) {
+            // Players and bots share one ranking: same rows and stats, no separate label.
+            List<Map<String, Object>> all = new ArrayList<>(rows);
+            all.addAll(bots);
+            for (Map<String, Object> r : all) {
+                r.put("name", String.valueOf(r.get("name")).replace(" (Bot)", "").trim());
+            }
+            all.sort((a, b) -> {
+                int byWins = Integer.compare(num(b.get("humanWins")), num(a.get("humanWins")));
+                return byWins != 0 ? byWins : Integer.compare(num(b.get("gamesPlayed")), num(a.get("gamesPlayed")));
+            });
+            if (all.isEmpty()) {
                 status.setText("No players yet. Finish a match to get on the board!");
                 return;
             }
             status.setVisibility(View.GONE);
             int rank = 1;
-            for (Map<String, Object> r : rows) {
+            for (Map<String, Object> r : all) {
+                if (rank > 20) break;
                 list.addView(row(rank++, r, cardRes, ink, muted));
             }
-            if (!bots.isEmpty()) {
-                TextView header = new TextView(this);
-                header.setText("Bots");
-                header.setTextColor(muted);
-                header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                header.setTypeface(null, Typeface.BOLD);
-                header.setPadding(dp(4), dp(16), 0, dp(8));
-                list.addView(header);
-                rank = 1;
-                for (Map<String, Object> b : bots) {
-                    list.addView(row(rank++, b, cardRes, ink, muted));
-                }
-            }
         })));
+    }
+
+    private static int num(Object o) {
+        return o instanceof Number ? ((Number) o).intValue() : 0;
     }
 
     private View row(int rank, Map<String, Object> r, int cardRes, int ink, int muted) {
