@@ -10,6 +10,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.SetOptions;
+import com.google.firebase.firestore.WriteBatch;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -22,14 +23,19 @@ import java.util.Map;
 
 /**
  * Friends for Google-linked accounts. Each user has a 6-character friend code on their
- * users/{uid} document. Friends are stored one-way under users/{uid}/friends/{friendUid}.
- * Presence is a lastSeen timestamp refreshed when the lobby opens.
+ * users/{uid} document.
+ *
+ * Friendship is mutual and needs approval: sending a request writes users/{to}/friendRequests/{from}
+ * and users/{from}/friendOut/{to}. Only when the receiver accepts are both
+ * users/{a}/friends/{b} and users/{b}/friends/{a} written. Presence is a lastSeen timestamp.
  */
 public final class Friends {
 
     private static final String TAG = "Friends";
     private static final String USERS = "users";
     private static final String FRIENDS = "friends";
+    private static final String REQUESTS = "friendRequests";
+    private static final String SENT = "friendOut";
     private static final String CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     private static final int CODE_LEN = 6;
     private static final long ONLINE_WINDOW_MS = 3 * 60 * 1000L;
@@ -98,7 +104,10 @@ public final class Friends {
         });
     }
 
-    /** Adds the user with this friend code. */
+    /**
+     * Sends a friend request to the user with this code. If that user already asked us, the
+     * request is accepted instead. The friendship exists only after the other side accepts.
+     */
     public static void addByCode(String raw, Callback cb) {
         FirebaseUser u = current();
         if (u == null) {
@@ -117,27 +126,154 @@ public final class Friends {
                         return;
                     }
                     DocumentSnapshot other = qs.getDocuments().get(0);
-                    if (other.getId().equals(u.getUid())) {
+                    String otherUid = other.getId();
+                    if (otherUid.equals(u.getUid())) {
                         cb.onResult(false, "That is your own code.");
                         return;
                     }
                     String name = nameOf(other);
-                    Map<String, Object> m = new HashMap<>();
-                    m.put("name", name);
-                    m.put("addedAt", FieldValue.serverTimestamp());
-                    db().collection(USERS).document(u.getUid())
-                            .collection(FRIENDS).document(other.getId())
-                            .set(m)
-                            .addOnSuccessListener(x -> cb.onResult(true, "Added " + name + "."))
-                            .addOnFailureListener(e -> {
-                                Log.w(TAG, "add failed", e);
-                                cb.onResult(false, "Could not add friend.");
-                            });
+                    DocumentReference me = db().collection(USERS).document(u.getUid());
+                    me.collection(FRIENDS).document(otherUid).get().addOnSuccessListener(f -> {
+                        if (f.exists()) {
+                            cb.onResult(false, "You are already friends with " + name + ".");
+                            return;
+                        }
+                        me.collection(REQUESTS).document(otherUid).get().addOnSuccessListener(inc -> {
+                            if (inc.exists()) {
+                                accept(otherUid, (ok, msg) -> cb.onResult(ok,
+                                        ok ? "You are now friends with " + name + "." : msg));
+                                return;
+                            }
+                            me.collection(SENT).document(otherUid).get().addOnSuccessListener(out -> {
+                                if (out.exists()) {
+                                    cb.onResult(false, "Request already sent to " + name + ".");
+                                    return;
+                                }
+                                String myName = u.getDisplayName();
+                                if (myName == null || myName.isEmpty()) myName = "Player";
+                                Map<String, Object> incoming = new HashMap<>();
+                                incoming.put("name", myName);
+                                incoming.put("createdAt", FieldValue.serverTimestamp());
+                                Map<String, Object> outgoing = new HashMap<>();
+                                outgoing.put("name", name);
+                                outgoing.put("createdAt", FieldValue.serverTimestamp());
+                                WriteBatch b = db().batch();
+                                b.set(db().collection(USERS).document(otherUid)
+                                        .collection(REQUESTS).document(u.getUid()), incoming);
+                                b.set(me.collection(SENT).document(otherUid), outgoing);
+                                b.commit()
+                                        .addOnSuccessListener(x -> cb.onResult(true,
+                                                "Request sent to " + name + ". They need to accept."))
+                                        .addOnFailureListener(e -> {
+                                            Log.w(TAG, "request failed", e);
+                                            cb.onResult(false, "Could not send request.");
+                                        });
+                            }).addOnFailureListener(e -> cb.onResult(false, "Could not send request."));
+                        }).addOnFailureListener(e -> cb.onResult(false, "Could not send request."));
+                    }).addOnFailureListener(e -> cb.onResult(false, "Could not send request."));
                 })
                 .addOnFailureListener(e -> {
                     Log.w(TAG, "lookup failed", e);
                     cb.onResult(false, "Lookup failed. Check your connection.");
                 });
+    }
+
+    /** Incoming requests waiting for this user's answer. Rows: uid, name. */
+    public static void listRequests(ListCallback cb) {
+        listPending(REQUESTS, cb);
+    }
+
+    /** Requests this user sent that are still pending. Rows: uid, name. */
+    public static void listSent(ListCallback cb) {
+        listPending(SENT, cb);
+    }
+
+    private static void listPending(String sub, ListCallback cb) {
+        FirebaseUser u = current();
+        if (u == null) {
+            cb.onResult(new ArrayList<>(), false);
+            return;
+        }
+        db().collection(USERS).document(u.getUid()).collection(sub).get()
+                .addOnSuccessListener(qs -> {
+                    List<Map<String, Object>> rows = new ArrayList<>();
+                    for (DocumentSnapshot d : qs.getDocuments()) {
+                        Map<String, Object> r = new HashMap<>();
+                        r.put("uid", d.getId());
+                        String n = d.getString("name");
+                        r.put("name", n == null ? "Player" : n);
+                        rows.add(r);
+                    }
+                    Collections.sort(rows, (a, b) ->
+                            String.valueOf(a.get("name")).compareToIgnoreCase(String.valueOf(b.get("name"))));
+                    cb.onResult(rows, true);
+                })
+                .addOnFailureListener(e -> {
+                    Log.w(TAG, "pending list failed", e);
+                    cb.onResult(new ArrayList<>(), false);
+                });
+    }
+
+    /** Receiver accepts: friendship is written on both sides and both requests are cleared. */
+    public static void accept(String fromUid, Callback cb) {
+        FirebaseUser u = current();
+        if (u == null) {
+            cb.onResult(false, "Sign in with Google first.");
+            return;
+        }
+        DocumentReference me = db().collection(USERS).document(u.getUid());
+        me.collection(REQUESTS).document(fromUid).get().addOnSuccessListener(req -> {
+            String fromName = req.exists() ? req.getString("name") : null;
+            String myName = u.getDisplayName();
+            if (myName == null || myName.isEmpty()) myName = "Player";
+            WriteBatch b = db().batch();
+            Map<String, Object> mine = new HashMap<>();
+            mine.put("name", fromName == null ? "Player" : fromName);
+            mine.put("addedAt", FieldValue.serverTimestamp());
+            Map<String, Object> theirs = new HashMap<>();
+            theirs.put("name", myName);
+            theirs.put("addedAt", FieldValue.serverTimestamp());
+            b.set(me.collection(FRIENDS).document(fromUid), mine);
+            b.set(db().collection(USERS).document(fromUid).collection(FRIENDS).document(u.getUid()), theirs);
+            b.delete(me.collection(REQUESTS).document(fromUid));
+            b.delete(db().collection(USERS).document(fromUid).collection(SENT).document(u.getUid()));
+            b.commit()
+                    .addOnSuccessListener(x -> cb.onResult(true, "Friend request accepted."))
+                    .addOnFailureListener(e -> {
+                        Log.w(TAG, "accept failed", e);
+                        cb.onResult(false, "Could not accept request.");
+                    });
+        }).addOnFailureListener(e -> cb.onResult(false, "Could not accept request."));
+    }
+
+    /** Receiver declines: the request disappears on both sides. */
+    public static void decline(String fromUid, Callback cb) {
+        FirebaseUser u = current();
+        if (u == null) {
+            cb.onResult(false, "Sign in with Google first.");
+            return;
+        }
+        WriteBatch b = db().batch();
+        b.delete(db().collection(USERS).document(u.getUid()).collection(REQUESTS).document(fromUid));
+        b.delete(db().collection(USERS).document(fromUid).collection(SENT).document(u.getUid()));
+        b.commit()
+                .addOnSuccessListener(x -> cb.onResult(true, "Request declined."))
+                .addOnFailureListener(e -> cb.onResult(false, "Could not decline request."));
+    }
+
+    /** Sender cancels a pending request. */
+    public static void cancelSent(String toUid, Callback cb) {
+        FirebaseUser u = current();
+        if (u == null) {
+            cb.onResult(false, "Sign in with Google first.");
+            return;
+        }
+        WriteBatch b = db().batch();
+        b.delete(db().collection(USERS).document(u.getUid()).collection(SENT).document(toUid));
+        b.delete(db().collection(USERS).document(toUid).collection(REQUESTS).document(u.getUid()));
+        b.commit()
+                .addOnSuccessListener(x -> cb.onResult(true, "Request cancelled."))
+                .addOnFailureListener(e -> cb.onResult(false, "Could not cancel request."));
     }
 
     /** Lists friends with their name, lifetime human wins and online flag, sorted by name. */
@@ -193,13 +329,17 @@ public final class Friends {
         cb.onResult(rows, true);
     }
 
+    /** Removes the friendship from both sides. */
     public static void remove(String friendUid, Callback cb) {
         FirebaseUser u = current();
         if (u == null) {
             cb.onResult(false, "Sign in with Google first.");
             return;
         }
-        db().collection(USERS).document(u.getUid()).collection(FRIENDS).document(friendUid).delete()
+        WriteBatch b = db().batch();
+        b.delete(db().collection(USERS).document(u.getUid()).collection(FRIENDS).document(friendUid));
+        b.delete(db().collection(USERS).document(friendUid).collection(FRIENDS).document(u.getUid()));
+        b.commit()
                 .addOnSuccessListener(x -> cb.onResult(true, "Friend removed."))
                 .addOnFailureListener(e -> cb.onResult(false, "Could not remove friend."));
     }

@@ -70,22 +70,18 @@ public final class PlayerCardDialog {
         tagView.setGravity(Gravity.CENTER);
         card.addView(tagView);
 
-        // Career row: Win / Loss / Draw / Rank / Rating
-        LinearLayout career5 = new LinearLayout(ctx);
-        career5.setOrientation(LinearLayout.HORIZONTAL);
-        career5.setPadding(0, dp(ctx, 14), 0, dp(ctx, 6));
+        // Career row: Win / Loss / Rank. Rating is the win count, so it is shown as Win.
+        LinearLayout career3 = new LinearLayout(ctx);
+        career3.setOrientation(LinearLayout.HORIZONTAL);
+        career3.setPadding(0, dp(ctx, 14), 0, dp(ctx, 6));
         String wins = isMe && career != null ? String.valueOf(career.humanWins) : "—";
         String losses = isMe && career != null
                 ? String.valueOf(Math.max(0, career.gamesPlayed - career.humanWins)) : "—";
-        String draws = isMe ? "0" : "—"; // Ludo has no draws; kept so the card reads W/L/D
         LinearLayout rankCell = statCell(ctx, "Rank", isMe && CloudSync.isLinked() ? "…" : "—");
-        LinearLayout ratingCell = statCell(ctx, "Rating", "—");
-        career5.addView(statCell(ctx, "Win", wins));
-        career5.addView(statCell(ctx, "Loss", losses));
-        career5.addView(statCell(ctx, "Draw", draws));
-        career5.addView(rankCell);
-        career5.addView(ratingCell);
-        card.addView(career5);
+        career3.addView(statCell(ctx, "Win", wins));
+        career3.addView(statCell(ctx, "Loss", losses));
+        career3.addView(rankCell);
+        card.addView(career3);
 
         // This match
         TextView matchLine = text(ctx,

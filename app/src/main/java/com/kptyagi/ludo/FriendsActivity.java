@@ -122,21 +122,90 @@ public class FriendsActivity extends AppCompatActivity {
     }
 
     private void reload() {
-        Friends.list((rows, ok) -> runOnUiThread(() -> {
-            list.removeAllViews();
-            if (!ok) {
-                setStatus("Could not load friends. Check your connection.");
-                return;
-            }
-            if (rows.isEmpty()) {
-                setStatus("No friends yet. Share your code, or add a friend's code above.");
-                return;
-            }
-            setStatus("");
-            for (Map<String, Object> r : rows) {
-                list.addView(row(r));
-            }
+        Friends.listRequests((incoming, iok) -> runOnUiThread(() -> {
+            Friends.listSent((sent, sok) -> runOnUiThread(() -> {
+                Friends.list((rows, ok) -> runOnUiThread(() -> {
+                    list.removeAllViews();
+                    if (!ok) {
+                        setStatus("Could not load friends. Check your connection.");
+                        return;
+                    }
+                    if (iok) {
+                        for (Map<String, Object> r : incoming) {
+                            list.addView(requestRow(r, true));
+                        }
+                    }
+                    if (sok) {
+                        for (Map<String, Object> r : sent) {
+                            list.addView(requestRow(r, false));
+                        }
+                    }
+                    if (rows.isEmpty() && (!iok || incoming.isEmpty()) && (!sok || sent.isEmpty())) {
+                        setStatus("No friends yet. Share your code, or add a friend's code above.");
+                        return;
+                    }
+                    setStatus("");
+                    for (Map<String, Object> r : rows) {
+                        list.addView(row(r));
+                    }
+                }));
+            }));
         }));
+    }
+
+    /** Pending request row. Incoming: Accept / Decline. Sent: Cancel. Friends only after accept. */
+    private View requestRow(Map<String, Object> r, boolean incoming) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(cardRes);
+        row.setPadding(dp(14), dp(10), dp(10), dp(10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(8);
+        row.setLayoutParams(lp);
+
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView name = new TextView(this);
+        name.setText(String.valueOf(r.get("name")));
+        name.setTextColor(ink);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        name.setTypeface(null, Typeface.BOLD);
+        name.setSingleLine(true);
+        info.addView(name);
+        TextView state = new TextView(this);
+        state.setText(incoming ? "Wants to be your friend" : "Request sent · waiting for approval");
+        state.setTextColor(0xFFF5D27A);
+        state.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        info.addView(state);
+        row.addView(info);
+
+        String uid = String.valueOf(r.get("uid"));
+        if (incoming) {
+            row.addView(actionButton("Accept", () -> Friends.accept(uid, (ok, message) ->
+                    runOnUiThread(() -> { setStatus(message); reload(); }))));
+            row.addView(actionButton("Decline", () -> Friends.decline(uid, (ok, message) ->
+                    runOnUiThread(() -> { setStatus(message); reload(); }))));
+        } else {
+            row.addView(actionButton("Cancel", () -> Friends.cancelSent(uid, (ok, message) ->
+                    runOnUiThread(() -> { setStatus(message); reload(); }))));
+        }
+        return row;
+    }
+
+    private Button actionButton(String label, Runnable onClick) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextColor(ink);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        b.setBackgroundResource(cardRes);
+        b.setMinHeight(dp(44));
+        b.setMinimumHeight(dp(44));
+        b.setOnClickListener(v -> onClick.run());
+        return b;
     }
 
     private View row(Map<String, Object> r) {
