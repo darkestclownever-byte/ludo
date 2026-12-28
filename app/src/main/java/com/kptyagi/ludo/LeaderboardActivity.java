@@ -53,12 +53,12 @@ public class LeaderboardActivity extends AppCompatActivity {
 
         status.setText("Loading…");
         status.setVisibility(View.VISIBLE);
-        CloudSync.fetchLeaderboard((rows, ok) -> runOnUiThread(() -> {
+        CloudSync.fetchLeaderboard((rows, ok) -> CloudSync.fetchBotLeaderboard((bots, bok) -> runOnUiThread(() -> {
             if (!ok) {
                 status.setText("Could not load the leaderboard. Check your connection and try again.");
                 return;
             }
-            if (rows.isEmpty()) {
+            if (rows.isEmpty() && bots.isEmpty()) {
                 status.setText("No players yet. Finish a match to get on the board!");
                 return;
             }
@@ -67,7 +67,20 @@ public class LeaderboardActivity extends AppCompatActivity {
             for (Map<String, Object> r : rows) {
                 list.addView(row(rank++, r, cardRes, ink, muted));
             }
-        }));
+            if (!bots.isEmpty()) {
+                TextView header = new TextView(this);
+                header.setText("Bots");
+                header.setTextColor(muted);
+                header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                header.setTypeface(null, Typeface.BOLD);
+                header.setPadding(dp(4), dp(16), 0, dp(8));
+                list.addView(header);
+                rank = 1;
+                for (Map<String, Object> b : bots) {
+                    list.addView(row(rank++, b, cardRes, ink, muted));
+                }
+            }
+        })));
     }
 
     private View row(int rank, Map<String, Object> r, int cardRes, int ink, int muted) {

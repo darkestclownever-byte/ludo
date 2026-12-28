@@ -27,7 +27,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * SharedPreferences JSON persistence using built-in org.json (zero external dependencies).
@@ -441,7 +443,25 @@ public final class StorageManager {
 
         saveStats(st);
         CloudSync.pushStats(appContext, st);
+        CloudSync.recordBotMatch(botOutcomes(state, winnerColor));
         return st;
+    }
+
+    /** Win/loss per bot seat. In team mode, bots on the winning team count as winners too. */
+    private static Map<String, Boolean> botOutcomes(GameState state, PlayerColor winnerColor) {
+        Map<String, Boolean> out = new LinkedHashMap<>();
+        for (PlayerState p : state.players) {
+            if (p.kind != PlayerKind.AI) continue;
+            boolean won = p.color == winnerColor
+                    || (state.rules.teamMode && isTeamA(p.color) == isTeamA(winnerColor));
+            out.put(p.name, won);
+        }
+        return out;
+    }
+
+    /** Team mode pairs Red+Green against Yellow+Blue. */
+    private static boolean isTeamA(PlayerColor c) {
+        return c == PlayerColor.RED || c == PlayerColor.GREEN;
     }
 
     public void saveStats(LifetimeStats st) {
