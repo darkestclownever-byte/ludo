@@ -144,6 +144,11 @@ public class MainActivity extends AppCompatActivity {
             rebuildPlayerRows();
         });
 
+        // Home screen now owns Online / Stats / Sign out; keep views (IDs unchanged) but hide them here.
+        findViewById(R.id.btn_online_battle).setVisibility(View.GONE);
+        findViewById(R.id.btn_sign_out).setVisibility(View.GONE);
+        findViewById(R.id.btn_stats).setVisibility(View.GONE);
+
         findViewById(R.id.btn_online_battle).setOnClickListener(v ->
                 startActivity(new Intent(this, LobbyActivity.class)));
 
