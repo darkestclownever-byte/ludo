@@ -391,8 +391,10 @@ public final class Friends {
     }
 
     private static String randomCode() {
+        // Every friend code starts with "KP". Random part avoids 0 and 1, so bot codes (KP00xx) never clash.
         StringBuilder sb = new StringBuilder(CODE_LEN);
-        for (int i = 0; i < CODE_LEN; i++) {
+        sb.append("KP");
+        for (int i = 2; i < CODE_LEN; i++) {
             sb.append(CODE_CHARS.charAt(RANDOM.nextInt(CODE_CHARS.length())));
         }
         return sb.toString();
