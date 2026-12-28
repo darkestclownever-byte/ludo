@@ -14,6 +14,8 @@ import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.animation.ValueAnimator;
+import android.view.animation.LinearInterpolator;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -23,6 +25,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.kptyagi.ludo.game.GameTypes;
 import com.kptyagi.ludo.game.GameTypes.BoardMode;
+import com.kptyagi.ludo.game.GameTypes.LifetimeStats;
 import com.kptyagi.ludo.game.GameTypes.CapturedToken;
 import com.kptyagi.ludo.game.GameTypes.ColorPalette;
 import com.kptyagi.ludo.game.GameTypes.GamePhase;
@@ -46,9 +49,12 @@ import com.kptyagi.ludo.ads.AdManager;
 import com.kptyagi.ludo.game.StorageManager;
 import com.kptyagi.ludo.online.OnlineSession;
 import com.kptyagi.ludo.ui.ConfettiView;
+import com.kptyagi.ludo.ui.PlayerCardDialog;
+import com.kptyagi.ludo.ui.SeatCountdownDrawable;
 import com.kptyagi.ludo.ui.DialogHelper;
 import com.kptyagi.ludo.ui.DiceView;
 import com.kptyagi.ludo.ui.LudoBoardView;
+import com.kptyagi.ludo.auth.AuthManager;
 import com.kptyagi.ludo.voice.VoiceChatManager;
 import com.kptyagi.ludo.voice.VoiceOverlayController;
 import com.kptyagi.ludo.voice.LiveVoice;
@@ -508,11 +514,13 @@ public class GameActivity extends AppCompatActivity {
         btnRoll.setOnClickListener(v -> performRoll());
         btnStandings.setOnClickListener(v -> showStandings());
 
-        View.OnClickListener openStandings = v -> showStandings();
-        cardSeatRed.setOnClickListener(openStandings);
-        cardSeatGreen.setOnClickListener(openStandings);
-        cardSeatBlue.setOnClickListener(openStandings);
-        cardSeatYellow.setOnClickListener(openStandings);
+        // Tapping a seat opens its player card; standings stay on the Rank button.
+        cardSeatRed.setOnClickListener(v -> showSeatCard(PlayerColor.RED));
+        cardSeatGreen.setOnClickListener(v -> showSeatCard(PlayerColor.GREEN));
+        cardSeatBlue.setOnClickListener(v -> showSeatCard(PlayerColor.BLUE));
+        cardSeatYellow.setOnClickListener(v -> showSeatCard(PlayerColor.YELLOW));
+        setupSeatRings();
+        boardView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> applyBoardOrientation());
 
         btnMute.setOnClickListener(v -> {
             prefs.soundEnabled = !prefs.soundEnabled;
@@ -777,6 +785,8 @@ public class GameActivity extends AppCompatActivity {
         tvLeaderChip.setText(computeLeaderText());
 
         // 4-player seat cards
+        updateSeatCountdown(active);
+        applyBoardOrientation();
         updateSeatCard(cardSeatRed, tvSeatRedTop, tvSeatRedSub, tvSeatRedStatus, PlayerColor.RED, active.color, emerald);
         updateSeatCard(cardSeatGreen, tvSeatGreenTop, tvSeatGreenSub, tvSeatGreenStatus, PlayerColor.GREEN, active.color, emerald);
         updateSeatCard(cardSeatBlue, tvSeatBlueTop, tvSeatBlueSub, tvSeatBlueStatus, PlayerColor.BLUE, active.color, emerald);
@@ -1529,6 +1539,96 @@ public class GameActivity extends AppCompatActivity {
             if (p.color == color) return p;
         }
         return null;
+    }
+
+    // ---- seat countdown ring + player card ----------------------------------
+
+    private final java.util.Map<PlayerColor, SeatCountdownDrawable> seatRings = new EnumMap<>(PlayerColor.class);
+    private final java.util.Map<PlayerColor, LinearLayout> seatCards = new EnumMap<>(PlayerColor.class);
+    private ValueAnimator seatAnim;
+    private long seatKey = -1L;
+
+    /** Gives each seat card a border ring that drains with the 15s turn clock. */
+    private void setupSeatRings() {
+        seatCards.put(PlayerColor.RED, cardSeatRed);
+        seatCards.put(PlayerColor.GREEN, cardSeatGreen);
+        seatCards.put(PlayerColor.YELLOW, cardSeatYellow);
+        seatCards.put(PlayerColor.BLUE, cardSeatBlue);
+        for (java.util.Map.Entry<PlayerColor, LinearLayout> e : seatCards.entrySet()) {
+            SeatCountdownDrawable ring = new SeatCountdownDrawable(dp(3), dp(18),
+                    0xFFF7D774, 0xFFEF4444);
+            e.getValue().setForeground(ring);
+            seatRings.put(e.getKey(), ring);
+        }
+    }
+
+    /** Restarts the active seat's ring when a new turn starts; other rings stay hidden. */
+    private void updateSeatCountdown(PlayerState active) {
+        boolean finished = gameState.phase == GamePhase.FINISHED;
+        long key = finished ? -2L : gameState.turnNumber * 8L + active.color.ordinal();
+        if (key == seatKey) return;
+        seatKey = key;
+        if (seatAnim != null) seatAnim.cancel();
+        for (SeatCountdownDrawable ring : seatRings.values()) ring.setFraction(0f);
+        if (finished) return;
+        SeatCountdownDrawable ring = seatRings.get(active.color);
+        if (ring == null) return;
+        seatAnim = ValueAnimator.ofFloat(1f, 0f);
+        seatAnim.setDuration(TURN_LIMIT_MS);
+        seatAnim.setInterpolator(new LinearInterpolator());
+        seatAnim.addUpdateListener(a -> ring.setFraction((float) a.getAnimatedValue()));
+        seatAnim.start();
+    }
+
+    /**
+     * Online: rotate the board so this phone's house sits bottom-left.
+     * Home corners by default: RED top-left, GREEN top-right, BLUE bottom-right, YELLOW bottom-left.
+     * Clockwise angles that move each house to bottom-left: YELLOW 0, RED 270, GREEN 180, BLUE 90.
+     * Offline: no rotation.
+     */
+    private void applyBoardOrientation() {
+        if (boardView == null) return;
+        float angle = 0f;
+        if (online && myColor != null) {
+            switch (myColor) {
+                case RED: angle = 270f; break;
+                case GREEN: angle = 180f; break;
+                case BLUE: angle = 90f; break;
+                default: angle = 0f; break;
+            }
+        }
+        float w = boardView.getWidth();
+        float h = boardView.getHeight();
+        // Quarter turns swap width and height, so shrink slightly to keep the board on screen.
+        float scale = (angle % 180f == 0f || w <= 0f || h <= 0f) ? 1f : Math.min(w, h) / Math.max(w, h);
+        if (boardView.getRotation() != angle) boardView.setRotation(angle);
+        if (boardView.getScaleX() != scale) {
+            boardView.setScaleX(scale);
+            boardView.setScaleY(scale);
+        }
+    }
+
+    private PlayerColor localSeatColor() {
+        if (online) return myColor;
+        for (PlayerState p : gameState.players) {
+            if (p.kind == PlayerKind.HUMAN) return p.color;
+        }
+        return null;
+    }
+
+    private void showSeatCard(PlayerColor color) {
+        if (gameState == null) return;
+        PlayerState p = playerByColor(gameState, color);
+        if (p == null) return;
+        boolean isMe = color == localSeatColor();
+        LifetimeStats career = isMe ? storage.loadStats() : null;
+        String myName = null;
+        if (isMe) {
+            AuthManager.Account acc = new AuthManager(this).getCurrentAccount();
+            myName = acc != null ? acc.displayName : null;
+        }
+        // Opponents' friend codes are not part of the match roster yet, so Add friend stays hidden.
+        PlayerCardDialog.show(this, p, isMe, career, myName, null);
     }
 
     private void showStandings() {
