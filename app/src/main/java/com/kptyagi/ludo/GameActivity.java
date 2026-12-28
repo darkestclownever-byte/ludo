@@ -520,7 +520,7 @@ public class GameActivity extends AppCompatActivity {
         cardSeatBlue.setOnClickListener(v -> showSeatCard(PlayerColor.BLUE));
         cardSeatYellow.setOnClickListener(v -> showSeatCard(PlayerColor.YELLOW));
         setupSeatRings();
-        boardView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> applyBoardOrientation());
+        boardFrame.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> applyBoardOrientation());
 
         btnMute.setOnClickListener(v -> {
             prefs.soundEnabled = !prefs.soundEnabled;
@@ -1581,13 +1581,13 @@ public class GameActivity extends AppCompatActivity {
     }
 
     /**
-     * Online: rotate the board so this phone's house sits bottom-left.
-     * Home corners by default: RED top-left, GREEN top-right, BLUE bottom-right, YELLOW bottom-left.
-     * Clockwise angles that move each house to bottom-left: YELLOW 0, RED 270, GREEN 180, BLUE 90.
-     * Offline: no rotation.
+     * Online only, on this phone only: rotate the whole board area (frame + board + labels) so this
+     * player's house sits bottom-left. Default homes: RED top-left, GREEN top-right, BLUE bottom-right,
+     * YELLOW bottom-left. Clockwise angles that move each house to bottom-left: YELLOW 0, RED 270,
+     * GREEN 180, BLUE 90. Offline: no rotation.
      */
     private void applyBoardOrientation() {
-        if (boardView == null) return;
+        if (boardFrame == null) return;
         float angle = 0f;
         if (online && myColor != null) {
             switch (myColor) {
@@ -1597,14 +1597,14 @@ public class GameActivity extends AppCompatActivity {
                 default: angle = 0f; break;
             }
         }
-        float w = boardView.getWidth();
-        float h = boardView.getHeight();
-        // Quarter turns swap width and height, so shrink slightly to keep the board on screen.
+        float w = boardFrame.getWidth();
+        float h = boardFrame.getHeight();
+        // A quarter turn swaps width and height, so shrink to keep the rotated board inside its slot.
         float scale = (angle % 180f == 0f || w <= 0f || h <= 0f) ? 1f : Math.min(w, h) / Math.max(w, h);
-        if (boardView.getRotation() != angle) boardView.setRotation(angle);
-        if (boardView.getScaleX() != scale) {
-            boardView.setScaleX(scale);
-            boardView.setScaleY(scale);
+        if (boardFrame.getRotation() != angle) boardFrame.setRotation(angle);
+        if (boardFrame.getScaleX() != scale) {
+            boardFrame.setScaleX(scale);
+            boardFrame.setScaleY(scale);
         }
     }
 
