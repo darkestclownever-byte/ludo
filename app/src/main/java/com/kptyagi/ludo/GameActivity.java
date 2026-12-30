@@ -1291,10 +1291,13 @@ public class GameActivity extends AppCompatActivity {
         JSONArray seats = OnlineSession.matchPlayers();
         if (!OnlineSession.inMatch() || seats == null) return null;
         int count = seats.length();
-        if (count != 2 && count != 4) return null;
+        if (count < 2 || count > 4) return null;
         // 2 players sit opposite (Red vs Blue), matching the local 2-player preset.
+        // 3 players (host started early from the waiting room) use Red, Green, Yellow.
         PlayerColor[] colors = count == 2
                 ? new PlayerColor[]{PlayerColor.RED, PlayerColor.BLUE}
+                : count == 3
+                ? new PlayerColor[]{PlayerColor.RED, PlayerColor.GREEN, PlayerColor.YELLOW}
                 : PlayerColor.ORDER;
 
         List<GameTypes.PlayerConfig> configs = new ArrayList<>();

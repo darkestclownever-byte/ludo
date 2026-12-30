@@ -84,7 +84,9 @@ function leaveRoom(client) {
     deleteRoom(room);
     return;
   }
+  if (room.host === client.id) room.host = room.members[0].id; // host passes to the next player
   broadcast(room, { type: 'player_left', id: client.id });
+  roomUpdate(room);
   room.lastActive = Date.now();
   if (room.started && !room.over && !room.abortTimer) {
     broadcast(room, { type: 'abort_scheduled', id: client.id, seconds: Math.round(ABORT_MS / 1000) });
@@ -123,13 +125,48 @@ function maybeStart(room) {
   }
 }
 
+// Sends the waiting-room state (mode, host, players) to everyone in a private room.
+function roomUpdate(room) {
+  broadcast(room, {
+    type: 'room_update', code: room.code, mode: room.mode, host: room.host,
+    size: room.size, started: room.started, players: roomPlayers(room),
+  });
+}
+
+// Host changes the mode while the room waits. Refused if more players are already inside.
+function setRoomMode(client, mode) {
+  const room = client.roomCode ? rooms.get(client.roomCode) : null;
+  if (!room || room.started) return send(client, { type: 'error', message: 'not_in_room' });
+  if (room.host !== client.id) return send(client, { type: 'error', message: 'not_host' });
+  const size = MODE_SIZE[mode];
+  if (room.members.length > size) return send(client, { type: 'error', message: 'too_many_for_mode' });
+  room.mode = mode;
+  room.size = size;
+  room.lastActive = Date.now();
+  roomUpdate(room);
+  maybeStart(room);
+}
+
+// Host starts early with 2 or 3 players. A team (2v2) room needs all four.
+function startRoom(client) {
+  const room = client.roomCode ? rooms.get(client.roomCode) : null;
+  if (!room || room.started) return send(client, { type: 'error', message: 'not_in_room' });
+  if (room.host !== client.id) return send(client, { type: 'error', message: 'not_host' });
+  const n = room.members.length;
+  if (n < 2) return send(client, { type: 'error', message: 'need_two_players' });
+  if (room.mode === '2v2' && n !== 4) return send(client, { type: 'error', message: 'team_needs_four' });
+  room.size = n;
+  room.lastActive = Date.now();
+  maybeStart(room);
+}
+
 function createRoom(client, mode) {
   if (rooms.size >= MAX_ROOMS) return send(client, { type: 'error', message: 'server_busy' });
   leaveRoom(client);
-  const room = { code: genCode(), mode, size: MODE_SIZE[mode], members: [], lastActive: Date.now(), started: false };
+  const room = { code: genCode(), mode, size: MODE_SIZE[mode], host: client.id, members: [], lastActive: Date.now(), started: false };
   rooms.set(room.code, room);
   addToRoom(client, room);
-  send(client, { type: 'room_created', code: room.code, mode, players: roomPlayers(room) });
+  send(client, { type: 'room_created', code: room.code, mode, host: room.host, players: roomPlayers(room) });
 }
 
 function joinRoom(client, code) {
@@ -139,8 +176,9 @@ function joinRoom(client, code) {
   if (room.members.length >= room.size) return send(client, { type: 'error', message: 'room_full' });
   leaveRoom(client);
   addToRoom(client, room);
-  send(client, { type: 'room_joined', code: room.code, mode: room.mode, players: roomPlayers(room) });
+  send(client, { type: 'room_joined', code: room.code, mode: room.mode, host: room.host, players: roomPlayers(room) });
   broadcast(room, { type: 'player_joined', id: client.id, name: client.name }, client.id);
+  roomUpdate(room);
   maybeStart(room);
 }
 
@@ -234,6 +272,13 @@ wss.on('connection', (ws) => {
         if (!mode) return send(client, { type: 'error', message: 'bad_mode' });
         return createRoom(client, mode);
       }
+      case 'set_room_mode': {
+        const mode = sanitizeMode(msg.mode);
+        if (!mode) return send(client, { type: 'error', message: 'bad_mode' });
+        return setRoomMode(client, mode);
+      }
+      case 'start_room':
+        return startRoom(client);
       case 'join_room':
         return joinRoom(client, msg.code);
       case 'find_match': {
