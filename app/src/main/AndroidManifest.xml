@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Voice chat: microphone is requested at runtime only when the user taps the mic. -->
     <!-- Online battle (WebSocket to the Ludo server) -->
@@ -10,6 +11,11 @@
 
     <!-- Google Mobile Ads (AdMob) uses the advertising ID. Declared in Play Console too. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+
+    <!-- LiveKit screen-share service and its permission are not used (no screen share in the app).
+         Removing them avoids a Play foreground-service declaration for mediaProjection. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
+        tools:node="remove" />
 
     <application
         android:allowBackup="true"
@@ -90,6 +96,10 @@
             android:exported="false"
             android:label="@string/app_name"
             android:theme="@style/Theme.Ludo" />
+
+    <service
+        android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"
+        tools:node="remove" />
 
     </application>
 
