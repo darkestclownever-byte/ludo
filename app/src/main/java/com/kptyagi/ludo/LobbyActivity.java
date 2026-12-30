@@ -62,6 +62,20 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
     private EditText etRoom;
     private final Button[] modeButtons = new Button[4];
 
+    // Waiting room for private rooms (Create / Join). Shown until the match starts.
+    private LinearLayout roomPanel;
+    private TextView tvRoomInfo;
+    private TextView tvRoomPlayers;
+    private TextView tvRoomHint;
+    private LinearLayout roomModeRow;
+    private final Button[] roomModeButtons = new Button[4];
+    private Button btnStartRoom;
+    private boolean inRoom = false;
+    private String roomCode = "";
+    private String roomMode = "1v1";
+    private int roomHost = -1;
+    private JSONArray roomPlayers;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -128,12 +142,21 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
                 break;
             case "room_created":
                 showStatus("Room code: " + msg.optString("code") + "  (share this with friends)");
+                applyRoom(msg);
                 break;
             case "room_joined":
                 searching = false;
                 cancelBotFallback(); // a real match was formed; no bots
                 resetSearchUi();
                 showStatus("Joined room " + msg.optString("code") + " - " + playerNames(msg.optJSONArray("players")));
+                applyRoom(msg);
+                break;
+            case "room_update":
+                applyRoom(msg);
+                break;
+            case "left_room":
+                inRoom = false;
+                refreshRoomPanel();
                 break;
             case "player_joined":
                 showStatus(msg.optString("name") + " joined the room");
@@ -145,12 +168,16 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
                 searching = false;
                 cancelBotFallback();
                 resetSearchUi();
+                inRoom = false;
+                refreshRoomPanel();
                 OnlineSession.onMatchStart(msg);
                 Intent game = new Intent(this, GameActivity.class);
                 game.putExtra(GameActivity.EXTRA_ONLINE, true);
                 startActivity(game);
                 break;
             case "room_expired":
+                inRoom = false;
+                refreshRoomPanel();
                 showStatus("Room expired due to inactivity");
                 break;
             case "error":
@@ -206,6 +233,14 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
                 return "Room is full.";
             case "room_started":
                 return "This match has already started.";
+            case "not_host":
+                return "Only the host can do that.";
+            case "need_two_players":
+                return "Need at least 2 players to start.";
+            case "team_needs_four":
+                return "Team mode needs 4 players. Pick another mode or wait.";
+            case "too_many_for_mode":
+                return "Too many players for that mode.";
             case "server_busy":
                 return "Server is busy, try again.";
             default:
@@ -401,6 +436,8 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
         cLp.topMargin = dp(10);
         card.addView(btnCancel, cLp);
 
+        buildRoomPanel(root);
+
         LinearLayout roomCard = panel();
         LinearLayout.LayoutParams rcLp = matchWrap();
         rcLp.topMargin = dp(18);
@@ -438,6 +475,152 @@ public class LobbyActivity extends AppCompatActivity implements OnlineSession.Si
         root.addView(friendsBtn, fbLp);
 
         setContentView(scroll);
+    }
+
+    private void buildRoomPanel(LinearLayout root) {
+        roomPanel = panel();
+        LinearLayout.LayoutParams pLp = matchWrap();
+        pLp.topMargin = dp(18);
+        root.addView(roomPanel, pLp);
+        roomPanel.setVisibility(View.GONE);
+
+        roomPanel.addView(text("Waiting room", 13, R.color.gold_2, Typeface.BOLD));
+        tvRoomInfo = text("", 15, R.color.gold_1, Typeface.BOLD);
+        tvRoomInfo.setPadding(0, dp(8), 0, 0);
+        roomPanel.addView(tvRoomInfo, matchWrap());
+        tvRoomPlayers = text("", 14, R.color.muted_lux, Typeface.NORMAL);
+        tvRoomPlayers.setPadding(0, dp(8), 0, 0);
+        roomPanel.addView(tvRoomPlayers, matchWrap());
+        tvRoomHint = text("", 13, R.color.muted_lux, Typeface.NORMAL);
+        tvRoomHint.setPadding(0, dp(8), 0, 0);
+        roomPanel.addView(tvRoomHint, matchWrap());
+
+        // Host only: change the mode while waiting.
+        roomModeRow = new LinearLayout(this);
+        roomModeRow.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams mLp = matchWrap();
+        mLp.topMargin = dp(12);
+        roomPanel.addView(roomModeRow, mLp);
+        String[] labels = {
+                getString(R.string.mode_1v1), getString(R.string.mode_2v2),
+                getString(R.string.mode_4p), getString(R.string.mode_quick)
+        };
+        final Mode[] modes = {Mode.ONE_V_ONE, Mode.TWO_V_TWO, Mode.FOUR_PLAYER, Mode.QUICK};
+        for (int row = 0; row < 2; row++) {
+            LinearLayout r = new LinearLayout(this);
+            r.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rLp = matchWrap();
+            rLp.topMargin = dp(8);
+            roomModeRow.addView(r, rLp);
+            for (int col = 0; col < 2; col++) {
+                int i = row * 2 + col;
+                Button b = chip(labels[i]);
+                roomModeButtons[i] = b;
+                final Mode m = modes[i];
+                b.setOnClickListener(v -> sendRoomMode(m));
+                LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                if (col == 0) bLp.setMarginEnd(dp(8));
+                r.addView(b, bLp);
+            }
+        }
+
+        btnStartRoom = gold("Start game");
+        LinearLayout.LayoutParams sLp = matchWrap();
+        sLp.topMargin = dp(14);
+        btnStartRoom.setOnClickListener(v -> {
+            JSONObject m = new JSONObject();
+            put(m, "type", "start_room");
+            OnlineSession.send(m);
+        });
+        roomPanel.addView(btnStartRoom, sLp);
+
+        Button leave = chip("Leave room");
+        LinearLayout.LayoutParams lvLp = matchWrap();
+        lvLp.topMargin = dp(10);
+        leave.setOnClickListener(v -> {
+            JSONObject m = new JSONObject();
+            put(m, "type", "leave_room");
+            OnlineSession.send(m);
+            inRoom = false;
+            refreshRoomPanel();
+        });
+        roomPanel.addView(leave, lvLp);
+    }
+
+    /** Stores the room state sent by the server (room_created / room_joined / room_update). */
+    private void applyRoom(JSONObject msg) {
+        if (msg.has("code")) roomCode = msg.optString("code", roomCode);
+        if (msg.has("mode")) roomMode = msg.optString("mode", roomMode);
+        if (msg.has("host")) roomHost = msg.optInt("host", -1);
+        if (msg.has("players")) roomPlayers = msg.optJSONArray("players");
+        inRoom = true;
+        refreshRoomPanel();
+    }
+
+    private int roomSizeFor(String mode) {
+        return "2v2".equals(mode) || "4p".equals(mode) ? 4 : 2;
+    }
+
+    private void refreshRoomPanel() {
+        if (roomPanel == null) return;
+        roomPanel.setVisibility(inRoom ? View.VISIBLE : View.GONE);
+        if (!inRoom) return;
+
+        int n = roomPlayers == null ? 0 : roomPlayers.length();
+        int size = roomSizeFor(roomMode);
+        boolean host = OnlineSession.myId() == roomHost;
+        boolean teamNeedsFour = "2v2".equals(roomMode) && n != 4;
+        boolean canStart = n >= 2 && !teamNeedsFour;
+
+        tvRoomInfo.setText("Room " + roomCode + " · " + modeLabel(roomMode) + " · " + n + "/" + size);
+
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < n; i++) {
+            JSONObject p = roomPlayers.optJSONObject(i);
+            if (p == null) continue;
+            if (sb.length() > 0) sb.append('\n');
+            sb.append("\u2022 ").append(p.optString("name"));
+            if (p.optInt("id", -1) == roomHost) sb.append("  (host)");
+            if (p.optInt("id", -1) == OnlineSession.myId()) sb.append("  (you)");
+        }
+        tvRoomPlayers.setText(sb.toString());
+
+        if (host) {
+            if (n < 2) tvRoomHint.setText("Waiting for players. Start game 2 players ke baad active hoga.");
+            else if (teamNeedsFour) tvRoomHint.setText("Team mode mein 4 players chahiye. Mode badlo ya wait karo.");
+            else tvRoomHint.setText("Start game dabao, ya " + (size - n) + " aur player ka wait karo. " + size + " players par match apne aap start hoga.");
+        } else {
+            tvRoomHint.setText("Host ke start karne ka ya " + size + " players complete hone ka wait karein.");
+        }
+
+        roomModeRow.setVisibility(host ? View.VISIBLE : View.GONE);
+        btnStartRoom.setVisibility(host ? View.VISIBLE : View.GONE);
+        btnStartRoom.setEnabled(canStart);
+        btnStartRoom.setAlpha(canStart ? 1f : 0.5f);
+
+        Mode[] modes = {Mode.ONE_V_ONE, Mode.TWO_V_TWO, Mode.FOUR_PLAYER, Mode.QUICK};
+        for (int i = 0; i < roomModeButtons.length; i++) {
+            boolean on = OnlineConfig.modeKey(modes[i]).equals(roomMode);
+            roomModeButtons[i].setTextColor(Color.parseColor(on ? "#241405" : "#F5E6C4"));
+            roomModeButtons[i].setBackgroundResource(on ? R.drawable.bg_gold_button : R.drawable.bg_luxury_chip);
+        }
+    }
+
+    private String modeLabel(String key) {
+        switch (key) {
+            case "2v2": return getString(R.string.mode_2v2);
+            case "4p": return getString(R.string.mode_4p);
+            case "quick": return getString(R.string.mode_quick);
+            default: return getString(R.string.mode_1v1);
+        }
+    }
+
+    private void sendRoomMode(Mode m) {
+        JSONObject msg = new JSONObject();
+        put(msg, "type", "set_room_mode");
+        put(msg, "mode", OnlineConfig.modeKey(m));
+        OnlineSession.send(msg);
     }
 
     private TextView text(String value, int sp, int colorRes, int style) {
